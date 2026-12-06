@@ -10,4 +10,6 @@
 6) Payment Service
 7) Notification Service
 8) MCP Service
-
+9) Настроить API Gateway
+10) Настроить логирование, поиск по логам между сервисам, трэйсинг
+11) Настроить мониторинг
