@@ -1,0 +1,2 @@
+class BaseUserDomainError(Exception):
+    pass

@@ -1,0 +1,2 @@
+include:
+  - backend-services/user-service/docker-compose.yml
