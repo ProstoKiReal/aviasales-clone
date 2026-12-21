@@ -4,6 +4,7 @@ from user_service.application.ports.database import TXManager
 from user_service.application.ports.database.repositories import UserRepository
 from user_service.application.ports.events import EventPublisher
 from user_service.application.utils.jwt_utils import JWTUtils
+from user_service.application.utils.otp_utils import OTPUtils
 from user_service.application.usecases import (
     CheckCodeUseCase,
     GetAllUsersUseCase,
@@ -50,8 +51,9 @@ class UseCaseProvider(Provider):
         self,
         user_repository: UserRepository,
         jwt_utils: JWTUtils,
+        otp_utils: OTPUtils,
     ) -> CheckCodeUseCase:
-        return CheckCodeUseCase(user_repository, jwt_utils)
+        return CheckCodeUseCase(user_repository, jwt_utils, otp_utils)
 
     @provide
     def get_resend_otp_use_case(
@@ -59,8 +61,14 @@ class UseCaseProvider(Provider):
         tx_manager: TXManager,
         user_repository: UserRepository,
         event_publisher: EventPublisher,
+        otp_utils: OTPUtils,
     ) -> ResendOtpUseCase:
-        return ResendOtpUseCase(tx_manager, user_repository, event_publisher)
+        return ResendOtpUseCase(
+            tx_manager,
+            user_repository,
+            event_publisher,
+            otp_utils,
+        )
 
     @provide
     def get_login_use_case(
@@ -69,12 +77,14 @@ class UseCaseProvider(Provider):
         user_repository: UserRepository,
         event_publisher: EventPublisher,
         jwt_utils: JWTUtils,
+        otp_utils: OTPUtils,
     ) -> LoginUseCase:
         return LoginUseCase(
             tx_manager,
             user_repository,
             event_publisher,
             jwt_utils,
+            otp_utils,
         )
 
     @provide

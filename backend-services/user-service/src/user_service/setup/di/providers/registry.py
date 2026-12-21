@@ -7,9 +7,9 @@ from user_service.setup.di.providers import (
     AuthProvider,
     DatabaseProvider,
     EventPublisherProvider,
-    JWTProvider,
     RepositoryProvider,
     UseCaseProvider,
+    UtilsProvider,
 )
 
 
@@ -18,7 +18,7 @@ def get_providers() -> Iterable[Provider]:
         DatabaseProvider(),
         AuthProvider(),
         EventPublisherProvider(),
-        JWTProvider(),
+        UtilsProvider(),
         UseCaseProvider(),
         RepositoryProvider(),
         FastapiProvider(),
