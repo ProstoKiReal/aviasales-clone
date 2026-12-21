@@ -43,7 +43,7 @@ class UserRequest(BaseModel):
 class UserResponse(UserEmail):
     id: int = Field(...)
     username: str = Field(..., max_length=30)
-    role: UserRole | str = Field(..., max_length=10)
+    role: UserRole = Field(...)
 
 
 class RefreshToken(BaseModel):
