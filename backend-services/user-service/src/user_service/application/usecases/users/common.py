@@ -2,12 +2,8 @@ import re
 
 from user_service.application.events import EventType
 from user_service.application.ports.events import EventPublisher
-from user_service.application.utils.jwt_utils import (
-    create_access_token,
-    create_refresh_token,
-)
 from user_service.domain.users.value_objects import UserRole
-from user_service.presentation.http.v1.schemas.user import TokenPair, UserResponse
+from user_service.presentation.http.v1.schemas.user import UserResponse
 
 
 def _validate_password(password: str, role: UserRole) -> None:
@@ -52,13 +48,6 @@ def _to_user_response(user) -> UserResponse:
         email=user.email,
         username=user.username,
         role=user.role,
-    )
-
-
-def _create_token_pair(user_id: int) -> TokenPair:
-    return TokenPair(
-        access_token=create_access_token({"sub": str(user_id)}),
-        refresh_token=create_refresh_token({"sub": str(user_id)}),
     )
 
 

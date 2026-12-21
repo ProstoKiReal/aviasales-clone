@@ -2,10 +2,7 @@ from user_service.application.ports.database import TXManager
 from user_service.application.ports.database.repositories import UserRepository
 from user_service.application.ports.events import EventPublisher
 from user_service.application.usecases.users.common import _publish_otp_requested
-from user_service.application.utils.jwt_utils import (
-    create_access_token,
-    validate_password,
-)
+from user_service.application.utils.jwt_utils import JWTUtils
 from user_service.application.utils.otp_utils import (
     generate_otp_code,
     generate_otp_secret,
@@ -19,14 +16,16 @@ class LoginUseCase:
         tx_manager: TXManager,
         user_repository: UserRepository,
         event_publisher: EventPublisher,
+        jwt_utils: JWTUtils,
     ):
         self.tx_manager = tx_manager
         self.user_repository = user_repository
         self.event_publisher = event_publisher
+        self.jwt_utils = jwt_utils
 
     async def __call__(self, user_data: UserLogin) -> AccessToken:
         user = await self.user_repository.get_user_by_email(user_data.email)
-        if user is None or not validate_password(
+        if user is None or not self.jwt_utils.validate_password(
             user_data.password,
             user.password,
         ):
@@ -42,5 +41,8 @@ class LoginUseCase:
         await _publish_otp_requested(self.event_publisher, user, otp_code)
 
         return AccessToken(
-            access_token=create_access_token({"sub": str(user.id)}, 5),
+            access_token=self.jwt_utils.create_access_token(
+                {"sub": str(user.id)},
+                5,
+            ),
         )

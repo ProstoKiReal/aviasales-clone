@@ -19,6 +19,9 @@ services:
       - APP_PORT=${APP_PORT}
       - JWT_PRIVATE_KEY=/run/secrets/jwt-private.pem
       - JWT_PUBLIC_KEY=/run/secrets/jwt-public.pem
+      - JWT_ALGORITHM=${JWT_ALGORITHM}
+      - JWT_ACCESS_TOKEN_EXPIRE_MINUTES=${JWT_ACCESS_TOKEN_EXPIRE_MINUTES}
+      - JWT_REFRESH_TOKEN_EXPIRE_DAYS=${JWT_REFRESH_TOKEN_EXPIRE_DAYS}
     secrets:
       - jwt-private.pem
       - jwt-public.pem

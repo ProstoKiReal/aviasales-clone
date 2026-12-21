@@ -3,7 +3,7 @@ from fastapi import HTTPException, Request, status
 from jwt import InvalidTokenError
 
 from user_service.application.usecases import GetUserByIdUseCase
-from user_service.application.utils.jwt_utils import decode_jwt
+from user_service.application.utils.jwt_utils import JWTUtils
 from user_service.presentation.http.v1.schemas.user import UserResponse
 
 
@@ -14,6 +14,7 @@ class AuthProvider(Provider):
     async def get_current_user(
         self,
         get_user_by_id_use_case: GetUserByIdUseCase,
+        jwt_utils: JWTUtils,
         request: Request,
     ) -> UserResponse:
         authorization = request.headers.get("Authorization")
@@ -41,7 +42,7 @@ class AuthProvider(Provider):
             )
 
         try:
-            decoded_token = decode_jwt(token)
+            decoded_token = jwt_utils.decode_jwt(token)
         except InvalidTokenError as err:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
