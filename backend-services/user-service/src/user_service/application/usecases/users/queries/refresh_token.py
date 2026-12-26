@@ -1,6 +1,16 @@
-from user_service.application.utils.jwt_utils import JWTUtils
+import uuid
+
 from user_service.application.ports.database.repositories import UserRepository
-from user_service.presentation.http.v1.schemas.user import RefreshToken, TokenPair
+from user_service.application.usecases.users.dtos import (
+    RefreshTokenCommand,
+    TokenPairDTO,
+)
+from user_service.application.usecases.users.errors import (
+    InvalidTokenError,
+    InvalidTokenPayloadError,
+    UserNotFoundError,
+)
+from user_service.application.utils.jwt_utils import JWTUtils
 
 
 class RefreshTokenUseCase:
@@ -12,17 +22,19 @@ class RefreshTokenUseCase:
         self.user_repository = user_repository
         self.jwt_utils = jwt_utils
 
-    async def __call__(self, payload: RefreshToken) -> TokenPair:
+    async def __call__(self, command: RefreshTokenCommand) -> TokenPairDTO:
         try:
-            payload = self.jwt_utils.decode_jwt(payload.refresh_token)
+            payload = self.jwt_utils.decode_jwt(command.refresh_token)
         except Exception as exc:
-            raise ValueError("Invalid token") from exc
-        user_id = int(payload.get("sub"))
+            raise InvalidTokenError() from exc
 
-        if not user_id:
-            raise ValueError("Invalid token payload")
+        raw_user_id = payload.get("sub")
+        if not raw_user_id:
+            raise InvalidTokenPayloadError()
+        user_id = uuid.UUID(str(raw_user_id))
+
         user = await self.user_repository.get(user_id)
-
         if not user:
-            raise LookupError("User not found")
+            raise UserNotFoundError()
+
         return self.jwt_utils.create_token_pair(user.id)

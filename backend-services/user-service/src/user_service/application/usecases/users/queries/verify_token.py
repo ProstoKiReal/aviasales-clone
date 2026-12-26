@@ -1,7 +1,8 @@
-from user_service.application.usecases.users.common import _to_user_response
-from user_service.application.utils.jwt_utils import JWTUtils
+import uuid
+
 from user_service.application.ports.database.repositories import UserRepository
-from user_service.presentation.http.v1.schemas.user import UserResponse
+from user_service.application.utils.jwt_utils import JWTUtils
+from user_service.domain.users.entities import User
 
 
 class VerifyTokenUseCase:
@@ -13,16 +14,18 @@ class VerifyTokenUseCase:
         self.user_repository = user_repository
         self.jwt_utils = jwt_utils
 
-    async def __call__(self, token: str) -> UserResponse | None:
+    async def __call__(self, token: str) -> User | None:
         try:
             payload = self.jwt_utils.decode_jwt(token)
-            user_id = int(payload.get("sub"))
-            if not user_id:
+            raw_user_id = payload.get("sub")
+            if not raw_user_id:
                 return None
-            user = await self.user_repository.get(user_id)
+            user = await self.user_repository.get(
+                uuid.UUID(str(raw_user_id)),
+            )
             if not user:
                 return None
 
-            return _to_user_response(user)
+            return user
         except Exception:
             return None

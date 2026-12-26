@@ -3,7 +3,7 @@ from user_service.application.ports.database.repositories import UserRepository
 from user_service.application.ports.events import EventPublisher
 from user_service.application.usecases.users.common import _publish_otp_requested
 from user_service.application.utils.otp_utils import OTPUtils
-from user_service.presentation.http.v1.schemas.user import UserResponse
+from user_service.domain.users.entities import User
 
 
 class ResendOtpUseCase:
@@ -19,8 +19,8 @@ class ResendOtpUseCase:
         self.event_publisher = event_publisher
         self.otp_utils = otp_utils
 
-    async def __call__(self, user: UserResponse) -> bool:
-        otp_secret = await self.user_repository.get_otp_secret(user)
+    async def __call__(self, user: User) -> bool:
+        otp_secret = await self.user_repository.get_otp_secret(user.id)
 
         if not otp_secret:
             otp_secret = self.otp_utils.generate_otp_secret()

@@ -1,11 +1,12 @@
+from user_service.application.ports.database.repositories import UserRepository
+from user_service.application.usecases.users.dtos import (
+    CheckCodeCommand,
+    TokenPairDTO,
+)
+from user_service.application.usecases.users.errors import InvalidOtpCodeError
 from user_service.application.utils.jwt_utils import JWTUtils
 from user_service.application.utils.otp_utils import OTPUtils
-from user_service.application.ports.database.repositories import UserRepository
-from user_service.presentation.http.v1.schemas.user import (
-    OTPCode,
-    TokenPair,
-    UserResponse,
-)
+from user_service.domain.users.entities import User
 
 
 class CheckCodeUseCase:
@@ -21,12 +22,15 @@ class CheckCodeUseCase:
 
     async def __call__(
         self,
-        user: UserResponse,
-        otp_code: OTPCode,
-    ) -> TokenPair:
-        otp_secret = await self.user_repository.get_otp_secret(user)
+        user: User,
+        command: CheckCodeCommand,
+    ) -> TokenPairDTO:
+        otp_secret = await self.user_repository.get_otp_secret(user.id)
 
-        if not self.otp_utils.verify_otp_code(otp_code.otp_code, otp_secret):
-            raise ValueError("Not valid code")
+        if not self.otp_utils.verify_otp_code(
+            command.otp_code,
+            otp_secret,
+        ):
+            raise InvalidOtpCodeError()
 
         return self.jwt_utils.create_token_pair(user.id)

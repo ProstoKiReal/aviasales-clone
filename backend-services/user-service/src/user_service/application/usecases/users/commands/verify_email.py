@@ -1,5 +1,6 @@
 from user_service.application.ports.database import TXManager
 from user_service.application.ports.database.repositories import UserRepository
+from user_service.application.usecases.users.errors import UserNotFoundError
 
 
 class VerifyEmailUseCase:
@@ -14,7 +15,7 @@ class VerifyEmailUseCase:
     async def __call__(self, token: str) -> bool:
         user = await self.user_repository.get_user_by_email_token(token)
         if user is None:
-            raise ValueError("User not found")
+            raise UserNotFoundError()
         async with self.tx_manager:
             await self.user_repository.set_is_verify_user(user, token)
             await self.tx_manager.commit()

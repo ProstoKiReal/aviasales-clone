@@ -1,8 +1,10 @@
 from functools import wraps
 from inspect import signature
 
-from fastapi import HTTPException, status
-
+from user_service.application.usecases.users.errors import (
+    ForbiddenError,
+    UserNotInArgumentsError,
+)
 from user_service.domain.users.value_objects import UserRole
 
 
@@ -14,13 +16,10 @@ def require_roles(allowed_roles: list[UserRole]):
             user = bound.arguments.get("user")
 
             if user is None:
-                raise KeyError("User not found in arguments.")
+                raise UserNotInArgumentsError()
 
             if not user or user.role not in allowed_roles:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="You do not have the necessary permissions.",
-                )
+                raise ForbiddenError()
             return await func(*args, **kwargs)
 
         return wrapper

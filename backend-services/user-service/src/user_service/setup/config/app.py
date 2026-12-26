@@ -12,3 +12,7 @@ class APPConfig(BaseSettings):
     NAME: str
     HOST: str
     PORT: int
+
+    @property
+    def is_prod(self) -> bool:
+        return self.MODE == "prod"

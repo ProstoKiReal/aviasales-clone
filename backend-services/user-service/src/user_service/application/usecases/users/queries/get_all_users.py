@@ -1,7 +1,8 @@
 from user_service.application.permissions import require_roles
-from user_service.domain.users.value_objects import UserRole
 from user_service.application.ports.database.repositories import UserRepository
-from user_service.presentation.http.v1.schemas.user import UserResponse
+from user_service.application.usecases.users.errors import UsersNotFoundError
+from user_service.domain.users.entities import User
+from user_service.domain.users.value_objects import UserRole
 
 
 class GetAllUsersUseCase:
@@ -11,11 +12,11 @@ class GetAllUsersUseCase:
     @require_roles([UserRole.ADMIN])
     async def __call__(
         self,
-        user: UserResponse,
+        user: User,
         offset: int = 0,
         limit: int = 20,
-    ):
+    ) -> list[User]:
         users = await self.user_repository.get_all(offset, limit)
         if not users:
-            raise ValueError("Not a single user was found")
+            raise UsersNotFoundError()
         return users

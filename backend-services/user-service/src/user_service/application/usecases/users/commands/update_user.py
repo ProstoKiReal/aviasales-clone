@@ -1,10 +1,14 @@
+import uuid
+from dataclasses import replace
+
 from user_service.application.permissions import require_roles
 from user_service.application.ports.database import TXManager
 from user_service.application.ports.database.repositories import UserRepository
-from user_service.application.usecases.users.common import _to_user_response
+from user_service.application.usecases.users.dtos import UpdateUserCommand
+from user_service.application.usecases.users.errors import UserNotFoundError
 from user_service.application.utils.jwt_utils import JWTUtils
-from user_service.domain.users.value_objects import UserRole
-from user_service.presentation.http.v1.schemas.user import UserResponse, UserUpdate
+from user_service.domain.users.entities import User
+from user_service.domain.users.value_objects import Password, UserRole
 
 
 class UpdateUserUseCase:
@@ -21,23 +25,37 @@ class UpdateUserUseCase:
     @require_roles([UserRole.ADMIN])
     async def __call__(
         self,
-        user_id: int,
-        user_update: UserUpdate,
-        user: UserResponse,
-    ) -> UserResponse:
-        update_data = user_update.model_dump(exclude_unset=True)
-        if "password" in update_data and update_data["password"]:
-            update_data["password"] = self.jwt_utils.hash_password(
-                update_data["password"],
-            )
-
+        user_id: uuid.UUID,
+        command: UpdateUserCommand,
+        user: User,
+    ) -> User:
         async with self.tx_manager:
+            existing_user = await self.user_repository.get(user_id)
+            if existing_user is None:
+                raise UserNotFoundError()
             updated = await self.user_repository.update(
                 user_id,
-                UserUpdate(**update_data),
+                self._to_user(existing_user, command),
             )
             if not updated:
-                raise LookupError("User not found")
+                raise UserNotFoundError()
             await self.tx_manager.commit()
 
-        return _to_user_response(updated)
+        return updated
+
+    def _to_user(
+        self,
+        user: User,
+        command: UpdateUserCommand,
+    ) -> User:
+        changes: dict[str, str] = {}
+        if command.username is not None:
+            changes["username"] = command.username
+        if command.email is not None:
+            changes["email"] = command.email
+        if command.password is not None:
+            password = Password(command.password, user.role)
+            changes["password_hash"] = self.jwt_utils.hash_password(
+                password.value,
+            )
+        return replace(user, **changes)

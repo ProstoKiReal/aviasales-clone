@@ -1,10 +1,20 @@
+import uuid
+
 from dishka import Provider, Scope, provide
-from fastapi import HTTPException, Request, status
-from jwt import InvalidTokenError
+from fastapi import Request
+from jwt import InvalidTokenError as JWTInvalidTokenError
 
 from user_service.application.usecases import GetUserByIdUseCase
+from user_service.application.usecases.users.errors import (
+    AuthenticatedUserNotFoundError,
+    InvalidAuthenticationSchemeError,
+    InvalidAuthorizationHeaderError,
+    InvalidTokenError,
+    InvalidTokenPayloadError,
+    MissingTokenError,
+)
 from user_service.application.utils.jwt_utils import JWTUtils
-from user_service.presentation.http.v1.schemas.user import UserResponse
+from user_service.domain.users.entities import User
 
 
 class AuthProvider(Provider):
@@ -16,52 +26,34 @@ class AuthProvider(Provider):
         get_user_by_id_use_case: GetUserByIdUseCase,
         jwt_utils: JWTUtils,
         request: Request,
-    ) -> UserResponse:
+    ) -> User:
         authorization = request.headers.get("Authorization")
 
         if authorization:
             try:
                 scheme, token = authorization.split()
                 if scheme.lower() != "bearer":
-                    raise HTTPException(
-                        status_code=status.HTTP_401_UNAUTHORIZED,
-                        detail="Invalid authentication scheme",
-                    )
-            except ValueError:
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Invalid authorization header",
-                )
+                    raise InvalidAuthenticationSchemeError()
+            except ValueError as err:
+                raise InvalidAuthorizationHeaderError() from err
         else:
             token = request.cookies.get("access_token")
 
         if not token:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="No token provided",
-            )
+            raise MissingTokenError()
 
         try:
             decoded_token = jwt_utils.decode_jwt(token)
-        except InvalidTokenError as err:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid token",
-            ) from err
+        except JWTInvalidTokenError as err:
+            raise InvalidTokenError() from err
 
-        user_id = int(decoded_token.get("sub"))
+        try:
+            user_id = uuid.UUID(str(decoded_token.get("sub")))
+        except ValueError as err:
+            raise InvalidTokenPayloadError() from err
 
-        if user_id:
-            user = await get_user_by_id_use_case(user_id)
-            if not user:
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="User not found",
-                )
+        user = await get_user_by_id_use_case(user_id)
+        if not user:
+            raise AuthenticatedUserNotFoundError()
 
-            return UserResponse(
-                id=user.id,
-                email=user.email,
-                username=user.username,
-                role=user.role,
-            )
+        return user

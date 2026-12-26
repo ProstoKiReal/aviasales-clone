@@ -1,10 +1,11 @@
+import uuid
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 
 import bcrypt
 import jwt
 
-from user_service.presentation.http.v1.schemas.user import TokenPair
+from user_service.application.usecases.users.dtos import TokenPairDTO
 from user_service.setup.config import Config
 
 
@@ -93,8 +94,8 @@ class JWTUtils:
             ),
         )
 
-    def create_token_pair(self, user_id: int) -> TokenPair:
-        return TokenPair(
+    def create_token_pair(self, user_id: uuid.UUID) -> TokenPairDTO:
+        return TokenPairDTO(
             access_token=self.create_access_token({"sub": str(user_id)}),
             refresh_token=self.create_refresh_token({"sub": str(user_id)}),
         )

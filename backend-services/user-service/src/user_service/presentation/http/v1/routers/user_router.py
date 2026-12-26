@@ -1,14 +1,9 @@
-from dishka.integrations.fastapi import DishkaRoute, FromDishka
-from fastapi import APIRouter, HTTPException, Request, status, Response
+import uuid
 
-from user_service.presentation.http.v1.schemas.user import (
-    OTPCode,
-    UserCreate,
-    UserLogin,
-    UserResponse,
-    UserUpdate,
-    AccessToken,
-)
+from dishka.integrations.fastapi import FromDishka
+from fastapi import Request, Response, status
+from fastapi_error_map import ErrorAwareRouter
+
 from user_service.application.usecases import (
     CheckCodeUseCase,
     GetAllUsersUseCase,
@@ -20,246 +15,224 @@ from user_service.application.usecases import (
     UpdateUserUseCase,
     VerifyEmailUseCase,
 )
+from user_service.domain.users.entities import User
+from user_service.presentation.http.routing import ErrorAwareDishkaRoute
+from user_service.presentation.http.v1.errors import (
+    CHECK_CODE_ERROR_MAP,
+    GET_ALL_USERS_ERROR_MAP,
+    GET_USER_ERROR_MAP,
+    LOGIN_ERROR_MAP,
+    PROFILE_ERROR_MAP,
+    REFRESH_TOKEN_ERROR_MAP,
+    REGISTER_ERROR_MAP,
+    RESEND_OTP_ERROR_MAP,
+    UPDATE_USER_ERROR_MAP,
+    VERIFY_EMAIL_ERROR_MAP,
+)
+from user_service.presentation.http.v1.helpers import (
+    ACCESS_TOKEN_COOKIE_MAX_AGE,
+    delete_cookies,
+    set_cookie,
+    set_token_cookies,
+)
+from user_service.presentation.http.v1.mappers import (
+    to_access_token_response,
+    to_check_code_command,
+    to_login_command,
+    to_refresh_token_command,
+    to_register_command,
+    to_update_user_command,
+    to_user_response,
+    to_user_responses,
+)
+from user_service.presentation.http.v1.schemas import (
+    AccessToken,
+    OTPCode,
+    UserCreate,
+    UserLogin,
+    UserResponse,
+    UserUpdate,
+)
 from user_service.setup.config import Config
 
-router = APIRouter(
+router = ErrorAwareRouter(
     prefix="/users",
     tags=["Users"],
-    route_class=DishkaRoute,
+    route_class=ErrorAwareDishkaRoute,
 )
 
 
-DAY = 24 * 60 * 60
-
-
-def _set_cookie(
-    response: Response,
-    key: str,
-    value: str,
-    max_age: int,
-    secure: bool,
-) -> None:
-    response.set_cookie(
-        key=key,
-        value=value,
-        httponly=True,
-        secure=secure,
-        samesite="lax",
-        max_age=max_age,
-        path="/",
-    )
-
-
-def _set_token_cookies(
-    response: Response,
-    access_token: str,
-    refresh_token: str,
-    config: Config,
-) -> None:
-    secure = config.app.MODE == "prod"
-    _set_cookie(
-        response,
-        "access_token",
-        access_token,
-        config.auth_jwt.ACCESS_TOKEN_EXPIRE_MINUTES,
-        secure,
-    )
-    _set_cookie(
-        response,
-        "refresh_token",
-        refresh_token,
-        config.auth_jwt.REFRESH_TOKEN_EXPIRE_DAYS * DAY,
-        secure,
-    )
-
-
-def _delete_cookies(response: Response) -> None:
-    for key in ("access_token", "refresh_token"):
-        response.delete_cookie(
-            key=key,
-            path="/",
-            domain=None,
-        )
-
-
-@router.post("/register", response_model=UserResponse)
+@router.post(
+    "/register",
+    response_model=UserResponse,
+    status_code=status.HTTP_201_CREATED,
+    error_map=REGISTER_ERROR_MAP,
+)
 async def register(
     user_data: UserCreate,
     usecase: FromDishka[RegisterUseCase],
 ):
-    try:
-        return await usecase(user_data)
-    except ValueError as e:
-        print(e)
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"{e}",
-        )
+    command = to_register_command(user_data)
+    user = await usecase(command)
+    return to_user_response(user)
 
 
-@router.get("/verify-email")
+@router.get(
+    "/verify-email",
+    status_code=status.HTTP_200_OK,
+    error_map=VERIFY_EMAIL_ERROR_MAP,
+)
 async def verify_email(
     token: str,
     usecase: FromDishka[VerifyEmailUseCase],
 ):
-    try:
-        return await usecase(token)
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(e),
-        )
+    return await usecase(token)
 
 
-@router.post("/check-code")
+@router.post(
+    "/check-code",
+    status_code=status.HTTP_200_OK,
+    error_map=CHECK_CODE_ERROR_MAP,
+)
 async def check_code(
     response: Response,
     code: OTPCode,
     config: FromDishka[Config],
     usecase: FromDishka[CheckCodeUseCase],
-    current_user: FromDishka[UserResponse],
+    current_user: FromDishka[User],
 ):
-    try:
-        tokens = await usecase(current_user, code)
-        _set_token_cookies(
-            response,
-            tokens.access_token,
-            tokens.refresh_token,
-            config,
-        )
-        return {"message": "Login success"}
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=str(e),
-        )
+    command = to_check_code_command(code)
+    tokens = await usecase(current_user, command)
+    set_token_cookies(
+        response,
+        tokens.access_token,
+        tokens.refresh_token,
+        config,
+    )
+    return {"message": "Login success"}
 
 
-@router.post("/resend-otp")
+@router.post(
+    "/resend-otp",
+    status_code=status.HTTP_200_OK,
+    error_map=RESEND_OTP_ERROR_MAP,
+)
 async def resend_otp(
     usecase: FromDishka[ResendOtpUseCase],
-    current_user: FromDishka[UserResponse],
+    current_user: FromDishka[User],
 ):
-    try:
-        return await usecase(current_user)
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e),
-        )
+    return await usecase(current_user)
 
 
-@router.post("/login", response_model=AccessToken)
+@router.post(
+    "/login",
+    response_model=AccessToken,
+    status_code=status.HTTP_200_OK,
+    error_map=LOGIN_ERROR_MAP,
+)
 async def login(
     response: Response,
     user_data: UserLogin,
     usecase: FromDishka[LoginUseCase],
     config: FromDishka[Config],
 ):
-    try:
-        access_token = await usecase(user_data)
-        _set_cookie(
-            response,
-            "access_token",
-            access_token.access_token,
-            5 * 60,
-            config.app.MODE == "prod",
-        )
-        return access_token
-    except ValueError as e:
-        print(e)
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=f"{e}",
-        )
+    command = to_login_command(user_data)
+    access_token = await usecase(command)
+    set_cookie(
+        response,
+        "access_token",
+        access_token.access_token,
+        ACCESS_TOKEN_COOKIE_MAX_AGE,
+        config.app.is_prod,
+    )
+    return to_access_token_response(access_token)
 
 
-@router.get("/me", response_model=UserResponse)
+@router.get(
+    "/me",
+    response_model=UserResponse,
+    status_code=status.HTTP_200_OK,
+    error_map=PROFILE_ERROR_MAP,
+)
 async def get_profile(
-    current_user: FromDishka[UserResponse],
+    current_user: FromDishka[User],
 ):
-    return current_user
+    return to_user_response(current_user)
 
 
-@router.post("/refresh")
+@router.post(
+    "/refresh",
+    status_code=status.HTTP_200_OK,
+    error_map=REFRESH_TOKEN_ERROR_MAP,
+)
 async def refresh_token(
     request: Request,
     response: Response,
     config: FromDishka[Config],
     usecase: FromDishka[RefreshTokenUseCase],
 ):
-    try:
-        refresh_token = request.cookies.get("refresh_token")
-        new_tokens = await usecase(refresh_token)
-        _set_token_cookies(
-            response,
-            new_tokens.access_token,
-            new_tokens.refresh_token,
-            config,
-        )
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=str(e),
-        )
-    except LookupError as e:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=str(e),
-        )
+    command = to_refresh_token_command(request.cookies.get("refresh_token"))
+    new_tokens = await usecase(command)
+    set_token_cookies(
+        response,
+        new_tokens.access_token,
+        new_tokens.refresh_token,
+        config,
+    )
 
 
-@router.put("/me", response_model=UserResponse)
+@router.put(
+    "/me",
+    response_model=UserResponse,
+    status_code=status.HTTP_200_OK,
+    error_map=UPDATE_USER_ERROR_MAP,
+)
 async def update_profile(
     user_data: UserUpdate,
     usecase: FromDishka[UpdateUserUseCase],
-    current_user: FromDishka[UserResponse],
+    current_user: FromDishka[User],
 ):
-    try:
-        return await usecase(
-            current_user.id,
-            user_data,
-            current_user,
-        )
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=str(e),
-        )
+    command = to_update_user_command(user_data)
+    updated_user = await usecase(
+        current_user.id,
+        command,
+        current_user,
+    )
+    return to_user_response(updated_user)
 
 
-@router.get("/", response_model=list[UserResponse])
+@router.get(
+    "/",
+    response_model=list[UserResponse],
+    status_code=status.HTTP_200_OK,
+    error_map=GET_ALL_USERS_ERROR_MAP,
+)
 async def get_all_users(
     usecase: FromDishka[GetAllUsersUseCase],
-    current_user: FromDishka[UserResponse],
+    current_user: FromDishka[User],
 ):
-    try:
-        return await usecase(current_user)
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"{e}",
-        )
+    users = await usecase(current_user)
+    return to_user_responses(users)
 
 
-@router.get("/{user_id}", response_model=UserResponse)
+@router.get(
+    "/{user_id}",
+    response_model=UserResponse,
+    status_code=status.HTTP_200_OK,
+    error_map=GET_USER_ERROR_MAP,
+)
 async def get_user_by_id(
-    user_id: int,
+    user_id: uuid.UUID,
     usecase: FromDishka[GetUserUseCase],
-    current_user: FromDishka[UserResponse],
+    current_user: FromDishka[User],
 ):
-    try:
-        return await usecase(user_id, current_user)
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"{e}",
-        )
+    found_user = await usecase(user_id, current_user)
+    return to_user_response(found_user)
 
 
-@router.post("/logout")
+@router.post("/logout", status_code=status.HTTP_200_OK)
 async def logout(
     response: Response,
 ):
-    _delete_cookies(response)
+    delete_cookies(response)
     return {"message": "Logout success"}

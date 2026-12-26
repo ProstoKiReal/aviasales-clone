@@ -1,7 +1,9 @@
-from user_service.infrastructure.database.models.base import Base
-from user_service.infrastructure.database.models.user import User
+from user_service.infrastructure.database.models.registry import mapper_registry
+from user_service.infrastructure.database.models.user import UserModel, users_table
+
 
 __all__ = [
-    "Base",
-    "User",
+    "mapper_registry",
+    "UserModel",
+    "users_table",
 ]

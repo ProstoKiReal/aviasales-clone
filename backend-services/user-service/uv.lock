@@ -328,6 +328,19 @@ wheels = [
 ]
 
 [[package]]
+name = "fastapi-error-map"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "fastapi" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/2d/b7/275fdf248a4bd67f66c77200f5db039d6073b319f7724db7444afa68f593/fastapi_error_map-1.0.0.tar.gz", hash = "sha256:7799954314684b7106e326d7a0c2c2ba362fdfea0ddff7ec3e089dc10946744f", size = 337739, upload-time = "2026-06-24T00:15:33.698Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/44/4f/071b43fc51580ed22e6cbf4f77a171be2d5866812c36e0bb007dcd4bbf4e/fastapi_error_map-1.0.0-py3-none-any.whl", hash = "sha256:bf8e2d6c8c43c1db96b28bc5eb34431576c176a2c35754c659fe88e17f26d7fe", size = 25572, upload-time = "2026-06-24T00:15:32.463Z" },
+]
+
+[[package]]
 name = "greenlet"
 version = "3.5.6"
 source = { registry = "https://pypi.org/simple" }
@@ -791,6 +804,7 @@ dependencies = [
     { name = "cryptography" },
     { name = "dishka" },
     { name = "fastapi" },
+    { name = "fastapi-error-map" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "pyjwt" },
@@ -807,6 +821,7 @@ requires-dist = [
     { name = "cryptography", specifier = ">=51.0.1" },
     { name = "dishka", specifier = ">=1.10.1" },
     { name = "fastapi", specifier = ">=0.165.2" },
+    { name = "fastapi-error-map", specifier = ">=1.0.0" },
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },
     { name = "pyjwt", specifier = ">=2.15.1" },

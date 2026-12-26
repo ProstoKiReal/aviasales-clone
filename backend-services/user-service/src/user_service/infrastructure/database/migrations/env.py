@@ -1,12 +1,12 @@
 import asyncio
 from logging.config import fileConfig
 
+from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from alembic import context
-
+from user_service.infrastructure.database.models import mapper_registry
 from user_service.infrastructure.database.models import *
 from user_service.setup.config import config as cfg
 
@@ -17,7 +17,7 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-target_metadata = Base.metadata
+target_metadata = mapper_registry.metadata
 
 
 def run_migrations_offline() -> None:

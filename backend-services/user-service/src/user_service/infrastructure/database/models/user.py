@@ -1,52 +1,98 @@
 import uuid
+from dataclasses import dataclass
+from datetime import datetime
 
-from sqlalchemy import UUID, Boolean
+from sqlalchemy import (
+    UUID,
+    Boolean,
+    Column,
+    DateTime,
+    String,
+    Table,
+    func,
+)
 from sqlalchemy import Enum as SQLEnum
-from sqlalchemy import String
-from sqlalchemy.orm import Mapped, mapped_column
 
-from user_service.infrastructure.database.models.base import Base
 from user_service.domain.users.value_objects import UserRole
+from user_service.infrastructure.database.models.metadata import metadata
+from user_service.infrastructure.database.models.registry import mapper_registry
 
-
-
-
-class User(Base):
-    __tablename__ = "users"
-
-    username: Mapped[str] = mapped_column(
+users_table = Table(
+    "users",
+    metadata,
+    Column(
+        "id",
+        UUID,
+        primary_key=True,
+    ),
+    Column(
+        "username",
         String(255),
         nullable=False,
-    )
-    email: Mapped[str] = mapped_column(
+    ),
+    Column(
+        "email",
         String(255),
         nullable=False,
         unique=True,
-    )
-    password: Mapped[str] = mapped_column(
+    ),
+    Column(
+        "password_hash",
         String(255),
         nullable=False,
-    )
-    role: Mapped[UserRole] = mapped_column(
-        SQLEnum(
-            UserRole,
-            name="userroleenum",
-            values_callable=lambda enum: [e.value for e in enum],
-        ),
+    ),
+    Column(
+        "role",
+        SQLEnum(UserRole, name="userroleenum"),
         default=UserRole.USER,
+        server_default=UserRole.USER.name,
         nullable=False,
-    )
-    email_verified: Mapped[bool] = mapped_column(
+    ),
+    Column(
+        "email_verified",
         Boolean,
         default=False,
         nullable=False,
-    )
-    token: Mapped[uuid.UUID] = mapped_column(
+    ),
+    Column(
+        "token",
         UUID(),
         default=uuid.uuid4,
-        nullable=True,
-    )
-    otp_secret: Mapped[str] = mapped_column(
+        nullable=False,
+        unique=True,
+    ),
+    Column(
+        "otp_secret",
         String(),
         nullable=True,
-    )
+    ),
+    Column(
+        "created_at",
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    ),
+    Column(
+        "updated_at",
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    ),
+)
+
+@dataclass
+class UserModel:
+    id: uuid.UUID
+    username: str
+    email: str
+    password_hash: str
+    role: UserRole
+    email_verified: bool
+    token: uuid.UUID
+    otp_secret: str | None
+    created_at: datetime
+    updated_at: datetime
+
+
+mapper_registry.map_imperatively(UserModel, users_table)

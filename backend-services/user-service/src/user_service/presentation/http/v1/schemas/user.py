@@ -1,8 +1,10 @@
 import re
+import uuid
 
 from pydantic import BaseModel, Field, field_validator
 
 from user_service.domain.users.value_objects import UserRole
+from user_service.presentation.http.v1.errors import InvalidEmailError
 
 
 class UserEmail(BaseModel):
@@ -13,7 +15,7 @@ class UserEmail(BaseModel):
     def validate_email(cls, value) -> str:
         email_validate_pattern = r"^\S+@\S+\.\S+$"
         if not re.match(email_validate_pattern, value):
-            raise ValueError(f"{value} is not correct email")
+            raise InvalidEmailError(value)
         return value
 
 
@@ -36,23 +38,10 @@ class UserUpdate(BaseModel):
     password: str | None = Field(None, max_length=255)
 
 
-class UserRequest(BaseModel):
-    id: int = Field(...)
-
-
 class UserResponse(UserEmail):
-    id: int = Field(...)
+    id: uuid.UUID = Field(...)
     username: str = Field(..., max_length=30)
     role: UserRole = Field(...)
-
-
-class RefreshToken(BaseModel):
-    refresh_token: str = Field(...)
-
-
-class TokenPair(BaseModel):
-    access_token: str = Field(...)
-    refresh_token: str = Field(...)
 
 
 class OTPCode(BaseModel):
