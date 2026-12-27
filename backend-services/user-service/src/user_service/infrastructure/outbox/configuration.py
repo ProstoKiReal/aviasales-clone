@@ -1,9 +1,10 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
 from fastapi import FastAPI
-from faststream.rabbit.fastapi import RabbitRouter
-from faststream_outbox import OutboxBroker
-from faststream_outbox.fastapi import OutboxRouter
+from faststream.rabbit import RabbitBroker, RabbitRouter
+from faststream_outbox import OutboxBroker, OutboxRouter
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from user_service.infrastructure.database.engine import create_engine
@@ -15,39 +16,62 @@ from user_service.setup.config import Config, create_config
 @dataclass(frozen=True)
 class OutboxInfrastructure:
     engine: AsyncEngine
-    outbox_router: OutboxRouter
-    rabbit_router: RabbitRouter
     outbox_broker: OutboxBroker
+    rabbit_broker: RabbitBroker
 
 
 def create_outbox_infrastructure(config: Config) -> OutboxInfrastructure:
     engine = create_engine(config)
-    outbox_router = OutboxRouter(
+    outbox_broker = OutboxBroker(
         engine,
         outbox_table=outbox_table,
-        schema_url=None,
     )
-    rabbit_router = RabbitRouter(
-        config.rabbitmq.URL,
-        schema_url=None,
-    )
+    rabbit_broker = RabbitBroker(config.rabbitmq.URL)
+
+    outbox_router = OutboxRouter()
+    rabbit_router = RabbitRouter()
 
     register_event_relays(
+        outbox_router=outbox_router,
+        rabbit_router=rabbit_router,
+    )
+    include_outbox_routers(
+        outbox_broker=outbox_broker,
+        rabbit_broker=rabbit_broker,
         outbox_router=outbox_router,
         rabbit_router=rabbit_router,
     )
 
     return OutboxInfrastructure(
         engine=engine,
-        outbox_router=outbox_router,
-        rabbit_router=rabbit_router,
-        outbox_broker=outbox_router.broker,
+        outbox_broker=outbox_broker,
+        rabbit_broker=rabbit_broker,
     )
+
+
+def include_outbox_routers(
+    outbox_broker: OutboxBroker,
+    rabbit_broker: RabbitBroker,
+    outbox_router: OutboxRouter,
+    rabbit_router: RabbitRouter,
+) -> None:
+    outbox_broker.include_router(outbox_router)
+    rabbit_broker.include_router(rabbit_router)
 
 
 def configure_outbox(app: FastAPI) -> OutboxInfrastructure:
     config = create_config()
     infrastructure = create_outbox_infrastructure(config)
-    app.include_router(infrastructure.outbox_router)
-    app.include_router(infrastructure.rabbit_router)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        await infrastructure.rabbit_broker.start()
+        await infrastructure.outbox_broker.start()
+        try:
+            yield
+        finally:
+            await infrastructure.outbox_broker.stop()
+            await infrastructure.rabbit_broker.stop()
+
+    app.router.lifespan_context = lifespan
     return infrastructure

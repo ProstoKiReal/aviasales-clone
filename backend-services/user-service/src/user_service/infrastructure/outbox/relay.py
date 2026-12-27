@@ -1,5 +1,5 @@
-from faststream.rabbit.fastapi import RabbitRouter
-from faststream_outbox.fastapi import OutboxRouter
+from faststream.rabbit import RabbitRouter
+from faststream_outbox import OutboxRouter
 
 from user_service.application.events import EventType
 
