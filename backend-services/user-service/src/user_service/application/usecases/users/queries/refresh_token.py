@@ -31,7 +31,10 @@ class RefreshTokenUseCase:
         raw_user_id = payload.get("sub")
         if not raw_user_id:
             raise InvalidTokenPayloadError()
-        user_id = uuid.UUID(str(raw_user_id))
+        try:
+            user_id = uuid.UUID(str(raw_user_id))
+        except ValueError as exc:
+            raise InvalidTokenPayloadError() from exc
 
         user = await self.user_repository.get(user_id)
         if not user:
