@@ -33,6 +33,7 @@ dev = [
     "httpx>=0.28.1",
     "pytest>=8.3.0",
     "pytest-asyncio>=0.24.0",
+    "pytest-cov>=7.1.0",
     "python-dotenv>=1.2.4",
     "testcontainers[postgres]>=4.16.0",
 ]
@@ -42,3 +43,4 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
 testpaths = ["tests"]
+addopts = "--cov=user_service --cov-branch --cov-report=term-missing"
