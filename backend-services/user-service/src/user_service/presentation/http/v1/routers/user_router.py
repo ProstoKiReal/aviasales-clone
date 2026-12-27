@@ -26,6 +26,7 @@ from user_service.application.usecases.users.queries.get_user import GetUserUseC
 from user_service.application.usecases.users.queries.refresh_token import (
     RefreshTokenUseCase,
 )
+from user_service.application.utils.jwt_utils import JWTUtils
 from user_service.domain.users.entities import User
 from user_service.presentation.http.routing import ErrorAwareDishkaRoute
 from user_service.presentation.http.v1.errors import (
@@ -226,6 +227,13 @@ async def get_all_users(
 ):
     users = await usecase(current_user)
     return to_user_responses(users)
+
+
+@router.get("/.well-known/jwks.json", status_code=status.HTTP_200_OK)
+async def get_jwks(
+    jwt_utils: FromDishka[JWTUtils],
+):
+    return jwt_utils.get_jwks()
 
 
 @router.get(

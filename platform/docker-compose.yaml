@@ -18,5 +18,20 @@ services:
     networks:
       - app_net
 
+  krakend:
+    image: krakend:3.0.8
+    restart: unless-stopped
+    environment:
+      - FC_ENABLE=1
+      - USER_SERVICE_URL=${USER_SERVICE_URL}
+      - KRAKEND_JWKS_URL=${KRAKEND_JWKS_URL}
+    command: ["run", "-c", "/etc/krakend/krakend.tmpl"]
+    volumes:
+      - ./krakend/krakend.tmpl:/etc/krakend/krakend.tmpl:ro
+    ports:
+      - "${KRAKEND_BIND_ADDRESS}:${KRAKEND_PORT}:8080"
+    networks:
+      - app_net
+
 volumes:
   rabbitmq-data:

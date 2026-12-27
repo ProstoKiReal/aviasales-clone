@@ -1,0 +1,212 @@
+{
+  "version": 4,
+  "name": "aviasales-gateway",
+  "port": 8080,
+  "timeout": "10s",
+  "cache_ttl": "0s",
+  "endpoints": [
+    {
+      "endpoint": "/api/v1/user-service/users/register",
+      "method": "POST",
+      "backend": [
+        {
+          "url_pattern": "/api/v1/users/register",
+          "host": ["{{ env "USER_SERVICE_URL" }}"]
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/v1/user-service/users/verify-email",
+      "method": "POST",
+      "backend": [
+        {
+          "url_pattern": "/api/v1/users/verify-email",
+          "host": ["{{ env "USER_SERVICE_URL" }}"]
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/v1/user-service/users/login",
+      "method": "POST",
+      "input_headers": ["Cookie"],
+      "output_headers": ["Set-Cookie"],
+      "backend": [
+        {
+          "url_pattern": "/api/v1/users/login",
+          "host": ["{{ env "USER_SERVICE_URL" }}"]
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/v1/user-service/users/refresh",
+      "method": "POST",
+      "input_headers": ["Cookie"],
+      "output_headers": ["Set-Cookie"],
+      "backend": [
+        {
+          "url_pattern": "/api/v1/users/refresh",
+          "host": ["{{ env "USER_SERVICE_URL" }}"]
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/v1/user-service/users/logout",
+      "method": "POST",
+      "input_headers": ["Authorization", "Cookie"],
+      "output_headers": ["Set-Cookie"],
+      "backend": [
+        {
+          "url_pattern": "/api/v1/users/logout",
+          "host": ["{{ env "USER_SERVICE_URL" }}"]
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/v1/user-service/users/.well-known/jwks.json",
+      "method": "GET",
+      "backend": [
+        {
+          "url_pattern": "/api/v1/users/.well-known/jwks.json",
+          "host": ["{{ env "USER_SERVICE_URL" }}"]
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/v1/user-service/dev/ping",
+      "method": "GET",
+      "backend": [
+        {
+          "url_pattern": "/api/v1/dev/ping",
+          "host": ["{{ env "USER_SERVICE_URL" }}"]
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/v1/user-service/users/check-code",
+      "method": "POST",
+      "input_headers": ["Authorization", "Cookie", "X-User-Id"],
+      "output_headers": ["Set-Cookie"],
+      "extra_config": {
+        "auth/validator": {
+          "alg": "RS256",
+          "jwk_url": "{{ env "KRAKEND_JWKS_URL" }}",
+          "cache": true,
+          "disable_jwk_security": true,
+          "cookie_key": "access_token",
+          "propagate_claims": [["sub", "X-User-Id"]]
+        }
+      },
+      "backend": [
+        {
+          "url_pattern": "/api/v1/users/check-code",
+          "host": ["{{ env "USER_SERVICE_URL" }}"]
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/v1/user-service/users/resend-otp",
+      "method": "POST",
+      "input_headers": ["Authorization", "Cookie", "X-User-Id"],
+      "extra_config": {
+        "auth/validator": {
+          "alg": "RS256",
+          "jwk_url": "{{ env "KRAKEND_JWKS_URL" }}",
+          "cache": true,
+          "disable_jwk_security": true,
+          "cookie_key": "access_token",
+          "propagate_claims": [["sub", "X-User-Id"]]
+        }
+      },
+      "backend": [
+        {
+          "url_pattern": "/api/v1/users/resend-otp",
+          "host": ["{{ env "USER_SERVICE_URL" }}"]
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/v1/user-service/users/me",
+      "method": "GET",
+      "input_headers": ["Authorization", "Cookie", "X-User-Id"],
+      "extra_config": {
+        "auth/validator": {
+          "alg": "RS256",
+          "jwk_url": "{{ env "KRAKEND_JWKS_URL" }}",
+          "cache": true,
+          "disable_jwk_security": true,
+          "cookie_key": "access_token",
+          "propagate_claims": [["sub", "X-User-Id"]]
+        }
+      },
+      "backend": [
+        {
+          "url_pattern": "/api/v1/users/me",
+          "host": ["{{ env "USER_SERVICE_URL" }}"]
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/v1/user-service/users/me",
+      "method": "PUT",
+      "input_headers": ["Authorization", "Cookie", "X-User-Id"],
+      "extra_config": {
+        "auth/validator": {
+          "alg": "RS256",
+          "jwk_url": "{{ env "KRAKEND_JWKS_URL" }}",
+          "cache": true,
+          "disable_jwk_security": true,
+          "cookie_key": "access_token",
+          "propagate_claims": [["sub", "X-User-Id"]]
+        }
+      },
+      "backend": [
+        {
+          "url_pattern": "/api/v1/users/me",
+          "host": ["{{ env "USER_SERVICE_URL" }}"]
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/v1/user-service/users/",
+      "method": "GET",
+      "input_headers": ["Authorization", "Cookie", "X-User-Id"],
+      "extra_config": {
+        "auth/validator": {
+          "alg": "RS256",
+          "jwk_url": "{{ env "KRAKEND_JWKS_URL" }}",
+          "cache": true,
+          "disable_jwk_security": true,
+          "cookie_key": "access_token",
+          "propagate_claims": [["sub", "X-User-Id"]]
+        }
+      },
+      "backend": [
+        {
+          "url_pattern": "/api/v1/users/",
+          "host": ["{{ env "USER_SERVICE_URL" }}"]
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/v1/user-service/users/{user_id}",
+      "method": "GET",
+      "input_headers": ["Authorization", "Cookie", "X-User-Id"],
+      "extra_config": {
+        "auth/validator": {
+          "alg": "RS256",
+          "jwk_url": "{{ env "KRAKEND_JWKS_URL" }}",
+          "cache": true,
+          "disable_jwk_security": true,
+          "cookie_key": "access_token",
+          "propagate_claims": [["sub", "X-User-Id"]]
+        }
+      },
+      "backend": [
+        {
+          "url_pattern": "/api/v1/users/{user_id}",
+          "host": ["{{ env "USER_SERVICE_URL" }}"]
+        }
+      ]
+    }
+  ]
+}

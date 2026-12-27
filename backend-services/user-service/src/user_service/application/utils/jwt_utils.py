@@ -1,9 +1,13 @@
+import hashlib
+import json
 import uuid
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 
 import bcrypt
 import jwt
+from cryptography.hazmat.primitives.serialization import load_pem_public_key
+from jwt.algorithms import RSAAlgorithm
 
 from user_service.application.errors import TokenDecodeError
 from user_service.application.usecases.users.dtos import TokenPairDTO
@@ -23,6 +27,23 @@ class JWTUtils:
     def get_public_key(self) -> str:
         return self.config.auth_jwt.PUBLIC_KEY.read_text()
 
+    @lru_cache(maxsize=1)
+    def get_key_id(self) -> str:
+        return hashlib.sha256(self.get_public_key().encode()).hexdigest()[:16]
+
+    @lru_cache(maxsize=1)
+    def get_public_jwk(self) -> dict:
+        public_key = load_pem_public_key(self.get_public_key().encode())
+        jwk = json.loads(RSAAlgorithm.to_jwk(public_key))
+        jwk.update(
+            kid=self.get_key_id(),
+            use="sig",
+            alg=self.config.auth_jwt.ALGORITHM,
+        )
+        return jwk
+
+    def get_jwks(self) -> dict:
+        return {"keys": [self.get_public_jwk()]}
 
     def encode_jwt(
         self,
@@ -54,6 +75,7 @@ class JWTUtils:
             to_encode,
             private_key,
             algorithm=algorithm,
+            headers={"kid": self.get_key_id()},
         )
         return encoded
 
