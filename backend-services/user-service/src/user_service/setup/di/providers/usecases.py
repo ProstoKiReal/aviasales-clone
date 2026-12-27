@@ -28,13 +28,13 @@ class UseCaseProvider(Provider):
         self,
         tx_manager: TXManager,
         user_repository: UserRepository,
-        event_publisher: EventPublisher,
+        publisher: EventPublisher,
         jwt_utils: JWTUtils,
     ) -> RegisterUseCase:
         return RegisterUseCase(
             tx_manager,
             user_repository,
-            event_publisher,
+            publisher,
             jwt_utils,
         )
 
@@ -60,13 +60,13 @@ class UseCaseProvider(Provider):
         self,
         tx_manager: TXManager,
         user_repository: UserRepository,
-        event_publisher: EventPublisher,
+        publisher: EventPublisher,
         otp_utils: OTPUtils,
     ) -> ResendOtpUseCase:
         return ResendOtpUseCase(
             tx_manager,
             user_repository,
-            event_publisher,
+            publisher,
             otp_utils,
         )
 
@@ -75,14 +75,14 @@ class UseCaseProvider(Provider):
         self,
         tx_manager: TXManager,
         user_repository: UserRepository,
-        event_publisher: EventPublisher,
+        publisher: EventPublisher,
         jwt_utils: JWTUtils,
         otp_utils: OTPUtils,
     ) -> LoginUseCase:
         return LoginUseCase(
             tx_manager,
             user_repository,
-            event_publisher,
+            publisher,
             jwt_utils,
             otp_utils,
         )

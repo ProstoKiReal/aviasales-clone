@@ -14,12 +14,12 @@ class RegisterUseCase:
         self,
         tx_manager: TXManager,
         user_repository: UserRepository,
-        event_publisher: EventPublisher,
+        publisher: EventPublisher,
         jwt_utils: JWTUtils,
     ):
         self.tx_manager = tx_manager
         self.user_repository = user_repository
-        self.event_publisher = event_publisher
+        self.publisher = publisher
         self.jwt_utils = jwt_utils
 
     async def __call__(self, command: RegisterUserCommand) -> User:
@@ -37,17 +37,24 @@ class RegisterUseCase:
             user = await self.user_repository.create(user)
             await self.tx_manager.commit()
 
-        await self.event_publisher.publish(
-            EventType.USER_REGISTERED,
-            {
-                "user_id": str(user.id),
-                "email": user.email,
-                "username": user.username,
-                "verification_token": str(user.token),
-            },
-        )
+        await self._publish_user_registered(user)
 
         return user
+
+    async def _publish_user_registered(self, user: User) -> None:
+        await self.publisher.publish(
+            event=EventType.USER_REGISTERED,
+            payload=self._user_registered_payload(user),
+        )
+
+    @staticmethod
+    def _user_registered_payload(user: User) -> dict[str, str]:
+        return {
+            "user_id": str(user.id),
+            "email": user.email,
+            "username": user.username,
+            "verification_token": str(user.token),
+        }
 
     @staticmethod
     def _to_user(

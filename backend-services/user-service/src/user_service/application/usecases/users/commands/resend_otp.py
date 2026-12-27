@@ -1,7 +1,7 @@
+from user_service.application.events import EventType
 from user_service.application.ports.database import TXManager
 from user_service.application.ports.database.repositories import UserRepository
 from user_service.application.ports.events import EventPublisher
-from user_service.application.usecases.users.common import _publish_otp_requested
 from user_service.application.utils.otp_utils import OTPUtils
 from user_service.domain.users.entities import User
 
@@ -11,12 +11,12 @@ class ResendOtpUseCase:
         self,
         tx_manager: TXManager,
         user_repository: UserRepository,
-        event_publisher: EventPublisher,
+        publisher: EventPublisher,
         otp_utils: OTPUtils,
     ):
         self.tx_manager = tx_manager
         self.user_repository = user_repository
-        self.event_publisher = event_publisher
+        self.publisher = publisher
         self.otp_utils = otp_utils
 
     async def __call__(self, user: User) -> bool:
@@ -29,5 +29,26 @@ class ResendOtpUseCase:
                 await self.tx_manager.commit()
 
         otp_code = self.otp_utils.generate_otp_code(otp_secret)
-        await _publish_otp_requested(self.event_publisher, user, otp_code)
+        await self._publish_otp_requested(user, otp_code)
         return True
+
+    async def _publish_otp_requested(
+        self,
+        user: User,
+        otp_code: str,
+    ) -> None:
+        await self.publisher.publish(
+            event=EventType.OTP_REQUESTED,
+            payload=self._otp_requested_payload(user, otp_code),
+        )
+
+    @staticmethod
+    def _otp_requested_payload(
+        user: User,
+        otp_code: str,
+    ) -> dict[str, str]:
+        return {
+            "user_id": str(user.id),
+            "email": user.email,
+            "otp_code": otp_code,
+        }

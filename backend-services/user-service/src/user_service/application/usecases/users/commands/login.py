@@ -1,7 +1,7 @@
+from user_service.application.events import EventType
 from user_service.application.ports.database import TXManager
 from user_service.application.ports.database.repositories import UserRepository
 from user_service.application.ports.events import EventPublisher
-from user_service.application.usecases.users.common import _publish_otp_requested
 from user_service.application.usecases.users.dtos import (
     AccessTokenDTO,
     LoginUserCommand,
@@ -9,6 +9,7 @@ from user_service.application.usecases.users.dtos import (
 from user_service.application.usecases.users.errors import InvalidCredentialsError
 from user_service.application.utils.jwt_utils import JWTUtils
 from user_service.application.utils.otp_utils import OTPUtils
+from user_service.domain.users.entities import User
 
 
 class LoginUseCase:
@@ -16,13 +17,13 @@ class LoginUseCase:
         self,
         tx_manager: TXManager,
         user_repository: UserRepository,
-        event_publisher: EventPublisher,
+        publisher: EventPublisher,
         jwt_utils: JWTUtils,
         otp_utils: OTPUtils,
     ):
         self.tx_manager = tx_manager
         self.user_repository = user_repository
-        self.event_publisher = event_publisher
+        self.publisher = publisher
         self.jwt_utils = jwt_utils
         self.otp_utils = otp_utils
 
@@ -41,7 +42,7 @@ class LoginUseCase:
             await self.user_repository.set_otp_secret(user, otp_secret)
             await self.tx_manager.commit()
 
-        await _publish_otp_requested(self.event_publisher, user, otp_code)
+        await self._publish_otp_requested(user, otp_code)
 
         return AccessTokenDTO(
             access_token=self.jwt_utils.create_access_token(
@@ -49,3 +50,24 @@ class LoginUseCase:
                 5,
             ),
         )
+
+    async def _publish_otp_requested(
+        self,
+        user: User,
+        otp_code: str,
+    ) -> None:
+        await self.publisher.publish(
+            event=EventType.OTP_REQUESTED,
+            payload=self._otp_requested_payload(user, otp_code),
+        )
+
+    @staticmethod
+    def _otp_requested_payload(
+        user: User,
+        otp_code: str,
+    ) -> dict[str, str]:
+        return {
+            "user_id": str(user.id),
+            "email": user.email,
+            "otp_code": otp_code,
+        }

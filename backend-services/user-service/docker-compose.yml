@@ -17,6 +17,10 @@ services:
       - APP_NAME=${APP_NAME}
       - APP_HOST=${APP_HOST}
       - APP_PORT=${APP_PORT}
+      - RABBITMQ_HOST=${RABBITMQ_HOST}
+      - RABBITMQ_PORT=${RABBITMQ_PORT}
+      - RABBITMQ_USER=${RABBITMQ_USER}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD}
       - JWT_PRIVATE_KEY=/run/secrets/jwt-private.pem
       - JWT_PUBLIC_KEY=/run/secrets/jwt-public.pem
       - JWT_ALGORITHM=${JWT_ALGORITHM}
@@ -33,6 +37,8 @@ services:
       - ../../backend-services/user-service/alembic.ini:/app/alembic.ini:ro
     depends_on:
       postgres:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     networks:
       - app_net

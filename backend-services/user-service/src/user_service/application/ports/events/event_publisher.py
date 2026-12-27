@@ -1,6 +1,4 @@
 from abc import ABC, abstractmethod
-from typing import Any
-
 from user_service.application.events import EventType
 
 
@@ -9,5 +7,5 @@ class EventPublisher(ABC):
     async def publish(
         self,
         event: EventType,
-        payload: dict[str, Any],
+        payload: dict[str, str],
     ) -> None: ...

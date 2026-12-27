@@ -6,6 +6,7 @@ from user_service.setup.config.app import APPConfig
 from user_service.setup.config.auth_jwt import AuthJWT
 from user_service.setup.config.database import DatabaseConfig
 from user_service.setup.config.otp import OTPConfig
+from user_service.setup.config.rabbitmq import RabbitMQConfig
 
 
 class Config(BaseSettings):
@@ -18,6 +19,7 @@ class Config(BaseSettings):
     auth_jwt: AuthJWT = AuthJWT()
     app: APPConfig = APPConfig()
     otp: OTPConfig = OTPConfig()
+    rabbitmq: RabbitMQConfig = RabbitMQConfig()
 
 
 @lru_cache(1)
