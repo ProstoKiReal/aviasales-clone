@@ -6,17 +6,31 @@ from user_service.application.ports.events import EventPublisher
 from user_service.application.utils.jwt_utils import JWTUtils
 from user_service.application.utils.otp_utils import OTPUtils
 from user_service.setup.config import Config
-from user_service.application.usecases import (
-    CheckCodeUseCase,
-    GetAllUsersUseCase,
-    GetUserByIdUseCase,
-    GetUserUseCase,
-    LoginUseCase,
-    RefreshTokenUseCase,
-    RegisterUseCase,
+from user_service.application.usecases.users.commands.login import LoginUseCase
+from user_service.application.usecases.users.commands.register import RegisterUseCase
+from user_service.application.usecases.users.commands.resend_otp import (
     ResendOtpUseCase,
+)
+from user_service.application.usecases.users.commands.update_user import (
     UpdateUserUseCase,
+)
+from user_service.application.usecases.users.commands.verify_email import (
     VerifyEmailUseCase,
+)
+from user_service.application.usecases.users.queries.check_code import (
+    CheckCodeUseCase,
+)
+from user_service.application.usecases.users.queries.get_all_users import (
+    GetAllUsersUseCase,
+)
+from user_service.application.usecases.users.queries.get_user import GetUserUseCase
+from user_service.application.usecases.users.queries.get_user_by_id import (
+    GetUserByIdUseCase,
+)
+from user_service.application.usecases.users.queries.refresh_token import (
+    RefreshTokenUseCase,
+)
+from user_service.application.usecases.users.queries.verify_token import (
     VerifyTokenUseCase,
 )
 

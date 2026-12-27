@@ -14,7 +14,6 @@ class OTPUtils:
     def generate_otp_secret() -> str:
         return pyotp.random_base32()
 
-    @staticmethod
     def _totp(self, otp_secret: str) -> pyotp.TOTP:
         return pyotp.TOTP(s=otp_secret, interval=TOTP_INTERVAL_SECONDS)
 

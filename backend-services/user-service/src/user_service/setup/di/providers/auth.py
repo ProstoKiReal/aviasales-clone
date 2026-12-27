@@ -4,7 +4,9 @@ from dishka import Provider, Scope, provide
 from fastapi import Request
 from jwt import InvalidTokenError as JWTInvalidTokenError
 
-from user_service.application.usecases import GetUserByIdUseCase
+from user_service.application.usecases.users.queries.get_user_by_id import (
+    GetUserByIdUseCase,
+)
 from user_service.application.usecases.users.errors import (
     AuthenticatedUserNotFoundError,
     InvalidAuthenticationSchemeError,

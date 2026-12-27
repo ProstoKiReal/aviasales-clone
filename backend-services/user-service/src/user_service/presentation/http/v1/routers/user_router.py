@@ -4,16 +4,26 @@ from dishka.integrations.fastapi import FromDishka
 from fastapi import Request, Response, status
 from fastapi_error_map import ErrorAwareRouter
 
-from user_service.application.usecases import (
-    CheckCodeUseCase,
-    GetAllUsersUseCase,
-    GetUserUseCase,
-    LoginUseCase,
-    RefreshTokenUseCase,
-    RegisterUseCase,
+from user_service.application.usecases.users.commands.login import LoginUseCase
+from user_service.application.usecases.users.commands.register import RegisterUseCase
+from user_service.application.usecases.users.commands.resend_otp import (
     ResendOtpUseCase,
+)
+from user_service.application.usecases.users.commands.update_user import (
     UpdateUserUseCase,
+)
+from user_service.application.usecases.users.commands.verify_email import (
     VerifyEmailUseCase,
+)
+from user_service.application.usecases.users.queries.check_code import (
+    CheckCodeUseCase,
+)
+from user_service.application.usecases.users.queries.get_all_users import (
+    GetAllUsersUseCase,
+)
+from user_service.application.usecases.users.queries.get_user import GetUserUseCase
+from user_service.application.usecases.users.queries.refresh_token import (
+    RefreshTokenUseCase,
 )
 from user_service.domain.users.entities import User
 from user_service.presentation.http.routing import ErrorAwareDishkaRoute
