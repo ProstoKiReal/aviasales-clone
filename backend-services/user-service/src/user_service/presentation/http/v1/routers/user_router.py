@@ -52,6 +52,7 @@ from user_service.presentation.http.v1.schemas import (
     UserLogin,
     UserResponse,
     UserUpdate,
+    VerifyEmailRequest,
 )
 from user_service.setup.config import Config
 
@@ -77,16 +78,16 @@ async def register(
     return to_user_response(user)
 
 
-@router.get(
+@router.post(
     "/verify-email",
     status_code=status.HTTP_200_OK,
     error_map=VERIFY_EMAIL_ERROR_MAP,
 )
 async def verify_email(
-    token: str,
+    payload: VerifyEmailRequest,
     usecase: FromDishka[VerifyEmailUseCase],
 ):
-    return await usecase(token)
+    return await usecase(payload.token)
 
 
 @router.post(

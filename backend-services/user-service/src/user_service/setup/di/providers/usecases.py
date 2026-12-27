@@ -5,6 +5,7 @@ from user_service.application.ports.database.repositories import UserRepository
 from user_service.application.ports.events import EventPublisher
 from user_service.application.utils.jwt_utils import JWTUtils
 from user_service.application.utils.otp_utils import OTPUtils
+from user_service.setup.config import Config
 from user_service.application.usecases import (
     CheckCodeUseCase,
     GetAllUsersUseCase,
@@ -43,8 +44,13 @@ class UseCaseProvider(Provider):
         self,
         tx_manager: TXManager,
         user_repository: UserRepository,
+        config: Config,
     ) -> VerifyEmailUseCase:
-        return VerifyEmailUseCase(tx_manager, user_repository)
+        return VerifyEmailUseCase(
+            tx_manager,
+            user_repository,
+            config,
+        )
 
     @provide
     def get_check_code_use_case(

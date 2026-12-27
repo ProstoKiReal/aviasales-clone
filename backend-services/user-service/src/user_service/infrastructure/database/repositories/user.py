@@ -62,20 +62,13 @@ class AlchemyUserRepository(UserRepository):
         res = await self.session.execute(query)
         return self._to_domain(res.scalar_one_or_none())
 
-    async def get_user_by_email_token(self, token: str) -> User | None:
+    async def get_user_by_email_token(
+        self,
+        token: uuid.UUID,
+    ) -> User | None:
         query = select(UserModel).where(UserModel.token == token)
         res = await self.session.execute(query)
         return self._to_domain(res.scalar_one_or_none())
-
-    async def set_is_verify_user(
-        self,
-        user_data: User,
-        token: str,
-    ) -> User:
-        user = self._to_model(user_data)
-        user.email_verified = True
-        self.session.add(user)
-        return self._to_domain(user)
 
     async def set_otp_secret(
         self,

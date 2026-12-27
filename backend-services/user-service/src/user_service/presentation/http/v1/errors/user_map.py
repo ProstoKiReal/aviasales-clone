@@ -2,6 +2,7 @@ from fastapi import status
 
 from user_service.application.usecases.users.errors import (
     AuthenticatedUserNotFoundError,
+    EmailVerificationTokenExpiredError,
     ForbiddenError,
     InvalidAuthenticationSchemeError,
     InvalidAuthorizationHeaderError,
@@ -41,6 +42,7 @@ REGISTER_ERROR_MAP = {
 }
 
 VERIFY_EMAIL_ERROR_MAP = {
+    EmailVerificationTokenExpiredError: status.HTTP_400_BAD_REQUEST,
     UserNotFoundError: status.HTTP_404_NOT_FOUND,
 }
 

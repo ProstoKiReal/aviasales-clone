@@ -20,6 +20,11 @@ class UserNotFoundError(UserError):
         super().__init__("User not found")
 
 
+class EmailVerificationTokenExpiredError(UserError):
+    def __init__(self):
+        super().__init__("Email verification token expired")
+
+
 class UsersNotFoundError(UserError):
     def __init__(self):
         super().__init__("Not a single user was found")

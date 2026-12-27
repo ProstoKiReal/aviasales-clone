@@ -7,6 +7,7 @@ from user_service.presentation.http.v1.schemas.user import (
     UserLogin,
     UserResponse,
     UserUpdate,
+    VerifyEmailRequest,
 )
 
 __all__ = [
@@ -18,4 +19,5 @@ __all__ = [
     "UserLogin",
     "UserResponse",
     "UserUpdate",
+    "VerifyEmailRequest",
 ]

@@ -48,5 +48,9 @@ class OTPCode(BaseModel):
     otp_code: str
 
 
+class VerifyEmailRequest(BaseModel):
+    token: uuid.UUID
+
+
 class AccessToken(BaseModel):
     access_token: str = Field(...)
