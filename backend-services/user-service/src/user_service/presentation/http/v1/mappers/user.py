@@ -1,5 +1,8 @@
+from fastapi import Request
+
 from user_service.application.usecases.users.dtos import (
     AccessTokenDTO,
+    LogoutCommand,
     CheckCodeCommand,
     LoginUserCommand,
     RefreshTokenCommand,
@@ -7,6 +10,10 @@ from user_service.application.usecases.users.dtos import (
     UpdateUserCommand,
 )
 from user_service.domain.users.entities import User
+from user_service.presentation.http.v1.helpers.cookie import (
+    get_access_token,
+    get_refresh_token,
+)
 from user_service.presentation.http.v1.schemas import (
     AccessToken,
     OTPCode,
@@ -66,3 +73,10 @@ def to_user_response(user: User) -> UserResponse:
 
 def to_user_responses(users: list[User]) -> list[UserResponse]:
     return [to_user_response(user) for user in users]
+
+
+def to_logout_command(request: Request) -> LogoutCommand:
+    return LogoutCommand(
+        access_token=get_access_token(request),
+        refresh_token=get_refresh_token(request),
+    )

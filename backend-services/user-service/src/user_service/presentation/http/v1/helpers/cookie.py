@@ -1,4 +1,4 @@
-from fastapi import Response
+from fastapi import Request, Response
 
 from user_service.setup.config import Config
 
@@ -54,3 +54,24 @@ def delete_cookies(response: Response) -> None:
             path="/",
             domain=None,
         )
+
+
+
+def get_access_token(request: Request) -> str | None:
+    access_token = request.cookies.get("access_token")
+    if access_token:
+        return access_token
+
+    authorization = request.headers.get("Authorization")
+    if not authorization:
+        return None
+
+    scheme, _, token = authorization.partition(" ")
+    if scheme.lower() == "bearer" and token:
+        return token
+
+    return None
+
+
+def get_refresh_token(request: Request) -> str | None:
+    return request.cookies.get("refresh_token")

@@ -124,3 +124,16 @@ async def test_refresh_rejects_unknown_user(client, jwt_utils):
     response = await client.post(REFRESH_URL)
 
     assert response.status_code == 401
+
+
+async def test_refresh_rejects_blacklisted_token(
+    client,
+    refresh_token,
+    blacklist_token,
+):
+    await blacklist_token(refresh_token)
+    client.cookies.set("refresh_token", refresh_token)
+
+    response = await client.post(REFRESH_URL)
+
+    assert response.status_code == 401

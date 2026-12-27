@@ -119,3 +119,16 @@ async def test_me_rejects_unknown_user(client, jwt_utils):
     response = await client.get(ME_URL, headers=headers)
 
     assert response.status_code == 401
+
+
+async def test_me_rejects_blacklisted_token(
+    client,
+    auth_headers,
+    access_token,
+    blacklist_token,
+):
+    await blacklist_token(access_token)
+
+    response = await client.get(ME_URL, headers=auth_headers)
+
+    assert response.status_code == 401

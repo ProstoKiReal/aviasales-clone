@@ -1,5 +1,6 @@
 from dishka import Provider, Scope, provide
 
+from user_service.application.ports.cache import TokenBlacklistRepository
 from user_service.application.ports.database import TXManager
 from user_service.application.ports.database.repositories import UserRepository
 from user_service.application.ports.events import EventPublisher
@@ -7,6 +8,7 @@ from user_service.application.utils.jwt_utils import JWTUtils
 from user_service.application.utils.otp_utils import OTPUtils
 from user_service.setup.config import Config
 from user_service.application.usecases.users.commands.login import LoginUseCase
+from user_service.application.usecases.users.commands.logout import LogoutUseCase
 from user_service.application.usecases.users.commands.register import RegisterUseCase
 from user_service.application.usecases.users.commands.resend_otp import (
     ResendOtpUseCase,
@@ -142,8 +144,21 @@ class UseCaseProvider(Provider):
         self,
         user_repository: UserRepository,
         jwt_utils: JWTUtils,
+        token_blacklist_repository: TokenBlacklistRepository,
     ) -> RefreshTokenUseCase:
-        return RefreshTokenUseCase(user_repository, jwt_utils)
+        return RefreshTokenUseCase(
+            user_repository,
+            jwt_utils,
+            token_blacklist_repository,
+        )
+
+    @provide
+    def get_logout_use_case(
+        self,
+        jwt_utils: JWTUtils,
+        token_blacklist_repository: TokenBlacklistRepository,
+    ) -> LogoutUseCase:
+        return LogoutUseCase(jwt_utils, token_blacklist_repository)
 
     @provide
     def get_verify_token_use_case(

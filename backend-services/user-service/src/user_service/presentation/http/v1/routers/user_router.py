@@ -5,6 +5,7 @@ from fastapi import Request, Response, status
 from fastapi_error_map import ErrorAwareRouter
 
 from user_service.application.usecases.users.commands.login import LoginUseCase
+from user_service.application.usecases.users.commands.logout import LogoutUseCase
 from user_service.application.usecases.users.commands.register import RegisterUseCase
 from user_service.application.usecases.users.commands.resend_otp import (
     ResendOtpUseCase,
@@ -49,6 +50,7 @@ from user_service.presentation.http.v1.mappers import (
     to_access_token_response,
     to_check_code_command,
     to_login_command,
+    to_logout_command,
     to_refresh_token_command,
     to_register_command,
     to_update_user_command,
@@ -243,7 +245,11 @@ async def get_user_by_id(
 
 @router.post("/logout", status_code=status.HTTP_200_OK)
 async def logout(
+    request: Request,
     response: Response,
+    usecase: FromDishka[LogoutUseCase],
 ):
+    command = to_logout_command(request)
+    await usecase(command)
     delete_cookies(response)
     return {"message": "Logout success"}

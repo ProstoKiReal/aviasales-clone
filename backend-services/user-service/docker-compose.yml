@@ -21,6 +21,10 @@ services:
       - RABBITMQ_PORT=${RABBITMQ_PORT}
       - RABBITMQ_USER=${RABBITMQ_USER}
       - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD}
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - REDIS_DB=${REDIS_DB}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
       - EMAIL_TOKEN_TTL_MINUTES=${EMAIL_TOKEN_TTL_MINUTES}
       - JWT_PRIVATE_KEY=/run/secrets/jwt-private.pem
       - JWT_PUBLIC_KEY=/run/secrets/jwt-public.pem
@@ -40,6 +44,8 @@ services:
       postgres:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     networks:
       - app_net
@@ -63,6 +69,26 @@ services:
     networks:
       - app_net
 
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - REDISCLI_AUTH=${REDIS_PASSWORD}
+    command:
+      - sh
+      - -c
+      - redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - app_net
+
 secrets:
   jwt-private.pem:
     file: certs/jwt-private.pem
@@ -71,3 +97,4 @@ secrets:
 
 volumes:
   postgres-data:
+  redis-data:

@@ -125,3 +125,18 @@ async def test_get_all_users_rejects_invalid_token(client, admin_user):
     response = await client.get(USERS_URL, headers=headers)
 
     assert response.status_code == 401
+
+
+async def test_get_all_users_rejects_blacklisted_token(
+    client,
+    admin_user,
+    jwt_utils,
+    blacklist_token,
+):
+    token = jwt_utils.create_access_token({"sub": str(admin_user.id)})
+    await blacklist_token(token)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    response = await client.get(USERS_URL, headers=headers)
+
+    assert response.status_code == 401

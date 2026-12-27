@@ -1,5 +1,7 @@
 import uuid
 
+from user_service.application.errors import TokenDecodeError
+from user_service.application.ports.cache import TokenBlacklistRepository
 from user_service.application.ports.database.repositories import UserRepository
 from user_service.application.usecases.users.dtos import (
     RefreshTokenCommand,
@@ -18,15 +20,20 @@ class RefreshTokenUseCase:
         self,
         user_repository: UserRepository,
         jwt_utils: JWTUtils,
+        token_blacklist_repository: TokenBlacklistRepository,
     ):
         self.user_repository = user_repository
         self.jwt_utils = jwt_utils
+        self.token_blacklist_repository = token_blacklist_repository
 
     async def __call__(self, command: RefreshTokenCommand) -> TokenPairDTO:
         try:
             payload = self.jwt_utils.decode_jwt(command.refresh_token)
-        except Exception as exc:
+        except TokenDecodeError as exc:
             raise InvalidTokenError() from exc
+
+        if await self.token_blacklist_repository.contains(command.refresh_token):
+            raise InvalidTokenError()
 
         raw_user_id = payload.get("sub")
         if not raw_user_id:

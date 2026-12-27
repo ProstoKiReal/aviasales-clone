@@ -5,6 +5,7 @@ from user_service.setup.config.database import DatabaseConfig
 from user_service.setup.config.email import EmailConfig
 from user_service.setup.config.otp import OTPConfig
 from user_service.setup.config.rabbitmq import RabbitMQConfig
+from user_service.setup.config.redis import RedisConfig
 
 __all__ = [
     "APPConfig",
@@ -14,6 +15,7 @@ __all__ = [
     "EmailConfig",
     "OTPConfig",
     "RabbitMQConfig",
+    "RedisConfig",
     "config",
     "create_config",
 ]

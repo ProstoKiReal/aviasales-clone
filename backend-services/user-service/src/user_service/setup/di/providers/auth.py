@@ -2,8 +2,9 @@ import uuid
 
 from dishka import Provider, Scope, provide
 from fastapi import Request
-from jwt import InvalidTokenError as JWTInvalidTokenError
 
+from user_service.application.errors import TokenDecodeError
+from user_service.application.ports.cache import TokenBlacklistRepository
 from user_service.application.usecases.users.queries.get_user_by_id import (
     GetUserByIdUseCase,
 )
@@ -27,6 +28,7 @@ class AuthProvider(Provider):
         self,
         get_user_by_id_use_case: GetUserByIdUseCase,
         jwt_utils: JWTUtils,
+        token_blacklist_repository: TokenBlacklistRepository,
         request: Request,
     ) -> User:
         authorization = request.headers.get("Authorization")
@@ -46,8 +48,11 @@ class AuthProvider(Provider):
 
         try:
             decoded_token = jwt_utils.decode_jwt(token)
-        except JWTInvalidTokenError as err:
+        except TokenDecodeError as err:
             raise InvalidTokenError() from err
+
+        if await token_blacklist_repository.contains(token):
+            raise InvalidTokenError()
 
         try:
             user_id = uuid.UUID(str(decoded_token.get("sub")))

@@ -175,3 +175,20 @@ async def test_resend_otp_rejects_unknown_user(
 
     assert response.status_code == 401
     assert event_publisher.events == []
+
+
+async def test_resend_otp_rejects_blacklisted_token(
+    client,
+    user_with_otp,
+    jwt_utils,
+    blacklist_token,
+    event_publisher,
+):
+    token = jwt_utils.create_access_token({"sub": str(user_with_otp.id)})
+    await blacklist_token(token)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    response = await client.post(RESEND_OTP_URL, headers=headers)
+
+    assert response.status_code == 401
+    assert event_publisher.events == []

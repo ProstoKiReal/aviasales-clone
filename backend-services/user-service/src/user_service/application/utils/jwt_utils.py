@@ -5,6 +5,7 @@ from functools import lru_cache
 import bcrypt
 import jwt
 
+from user_service.application.errors import TokenDecodeError
 from user_service.application.usecases.users.dtos import TokenPairDTO
 from user_service.setup.config import Config
 
@@ -65,11 +66,14 @@ class JWTUtils:
     ):
         public_key = public_key or self.get_public_key()
         algorithm = algorithm or self.config.auth_jwt.ALGORITHM
-        decoded = jwt.decode(
-            token,
-            public_key,
-            algorithms=[algorithm],
-        )
+        try:
+            decoded = jwt.decode(
+                token,
+                public_key,
+                algorithms=[algorithm],
+            )
+        except jwt.InvalidTokenError as err:
+            raise TokenDecodeError() from err
         return decoded
 
 

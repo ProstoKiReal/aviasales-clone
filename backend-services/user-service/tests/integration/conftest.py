@@ -3,7 +3,9 @@ from pathlib import Path
 
 import pytest
 import pytest_asyncio
+from dishka import Provider
 from dotenv import load_dotenv
+from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from cryptography.hazmat.primitives import serialization
@@ -26,9 +28,11 @@ from .async_db_fixtures import (  # noqa: E402
     test_postgres_url,
 )
 from .providers import (  # noqa: E402
+    InMemoryTokenBlacklistRepository,
     RecordingEventPublisher,
     TestDatabaseProvider,
     TestEventPublisherProvider,
+    TestTokenBlacklistProvider,
 )
 from user_service.application.utils.jwt_utils import JWTUtils  # noqa: E402
 from user_service.run import make_app  # noqa: E402
@@ -50,15 +54,39 @@ def event_publisher() -> RecordingEventPublisher:
     return RecordingEventPublisher()
 
 
+@pytest.fixture
+def token_blacklist() -> InMemoryTokenBlacklistRepository:
+    return InMemoryTokenBlacklistRepository()
+
+
+@pytest.fixture
+def blacklist_token(token_blacklist: InMemoryTokenBlacklistRepository):
+    async def _blacklist_token(token: str) -> None:
+        await token_blacklist.add(token, 60)
+
+    return _blacklist_token
+
+
 @pytest_asyncio.fixture
-async def client(
+async def test_providers(
     session_factory: async_sessionmaker[AsyncSession],
     event_publisher: RecordingEventPublisher,
-) -> AsyncIterator[AsyncClient]:
-    app = make_app(
+    token_blacklist: InMemoryTokenBlacklistRepository,
+) -> list[Provider]:
+    return [
         TestDatabaseProvider(session_factory),
         TestEventPublisherProvider(event_publisher),
-    )
+        TestTokenBlacklistProvider(token_blacklist),
+    ]
+
+
+@pytest_asyncio.fixture
+async def app(test_providers: list[Provider]) -> FastAPI:
+    return make_app(*test_providers)
+
+
+@pytest_asyncio.fixture
+async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
     transport = ASGITransport(app=app)
     async with AsyncClient(
         transport=transport,

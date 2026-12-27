@@ -40,3 +40,9 @@ class AccessTokenDTO:
 class TokenPairDTO:
     access_token: str
     refresh_token: str
+
+
+@dataclass(frozen=True)
+class LogoutCommand:
+    access_token: str | None = None
+    refresh_token: str | None = None

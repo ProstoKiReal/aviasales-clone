@@ -198,3 +198,22 @@ async def test_check_code_rejects_unknown_user(
     )
 
     assert response.status_code == 401
+
+
+async def test_check_code_rejects_blacklisted_token(
+    client,
+    valid_otp_code,
+    auth_headers,
+    access_token,
+    blacklist_token,
+):
+    await blacklist_token(access_token)
+    payload = {"otp_code": valid_otp_code}
+
+    response = await client.post(
+        CHECK_CODE_URL,
+        json=payload,
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 401

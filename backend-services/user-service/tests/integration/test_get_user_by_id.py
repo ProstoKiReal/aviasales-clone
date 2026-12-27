@@ -144,3 +144,20 @@ async def test_get_user_by_id_rejects_invalid_token(
     response = await client.get(url, headers=headers)
 
     assert response.status_code == 401
+
+
+async def test_get_user_by_id_rejects_blacklisted_token(
+    client,
+    admin_user,
+    regular_user,
+    jwt_utils,
+    blacklist_token,
+):
+    token = jwt_utils.create_access_token({"sub": str(admin_user.id)})
+    await blacklist_token(token)
+    headers = {"Authorization": f"Bearer {token}"}
+    url = GET_USER_URL.format(user_id=regular_user.id)
+
+    response = await client.get(url, headers=headers)
+
+    assert response.status_code == 401

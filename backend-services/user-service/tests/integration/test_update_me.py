@@ -293,3 +293,27 @@ async def test_update_me_rejects_duplicate_email(
     )
 
     assert response.status_code == 409
+
+
+async def test_update_me_rejects_blacklisted_token(
+    client,
+    admin_user,
+    jwt_utils,
+    blacklist_token,
+    get_user_by_email,
+):
+    token = jwt_utils.create_access_token({"sub": str(admin_user.id)})
+    await blacklist_token(token)
+    headers = {"Authorization": f"Bearer {token}"}
+    payload = {"username": "blacklisted"}
+
+    response = await client.put(
+        UPDATE_ME_URL,
+        json=payload,
+        headers=headers,
+    )
+
+    assert response.status_code == 401
+    user = await get_user_by_email(admin_user.email)
+    assert user is not None
+    assert user.username == admin_user.username
