@@ -20,7 +20,7 @@ class RecordingEventPublisher(EventPublisher):
         self.events.append((event, payload))
 
 
-class TestDatabaseProvider(Provider):
+class DatabaseTestProvider(Provider):
     scope = Scope.REQUEST
 
     def __init__(
@@ -36,7 +36,7 @@ class TestDatabaseProvider(Provider):
             yield session
 
 
-class TestEventPublisherProvider(Provider):
+class EventPublisherTestProvider(Provider):
     scope = Scope.APP
 
     def __init__(self, publisher: EventPublisher) -> None:
@@ -59,7 +59,7 @@ class InMemoryTokenBlacklistRepository(TokenBlacklistRepository):
         return token in self.tokens
 
 
-class TestTokenBlacklistProvider(Provider):
+class TokenBlacklistTestProvider(Provider):
     scope = Scope.APP
 
     def __init__(self, repository: TokenBlacklistRepository) -> None:

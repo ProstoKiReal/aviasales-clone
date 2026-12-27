@@ -21,15 +21,19 @@ class ResendOtpUseCase:
 
     async def __call__(self, user: User) -> bool:
         otp_secret = await self.user_repository.get_otp_secret(user.id)
+        should_update_secret = not otp_secret
 
-        if not otp_secret:
+        if should_update_secret:
             otp_secret = self.otp_utils.generate_otp_secret()
-            async with self.tx_manager:
-                await self.user_repository.set_otp_secret(user, otp_secret)
-                await self.tx_manager.commit()
 
         otp_code = self.otp_utils.generate_otp_code(otp_secret)
-        await self._publish_otp_requested(user, otp_code)
+
+        async with self.tx_manager:
+            if should_update_secret:
+                await self.user_repository.set_otp_secret(user, otp_secret)
+            await self._publish_otp_requested(user, otp_code)
+            await self.tx_manager.commit()
+
         return True
 
     async def _publish_otp_requested(

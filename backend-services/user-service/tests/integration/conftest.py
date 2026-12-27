@@ -30,9 +30,9 @@ from .async_db_fixtures import (  # noqa: E402
 from .providers import (  # noqa: E402
     InMemoryTokenBlacklistRepository,
     RecordingEventPublisher,
-    TestDatabaseProvider,
-    TestEventPublisherProvider,
-    TestTokenBlacklistProvider,
+    DatabaseTestProvider,
+    EventPublisherTestProvider,
+    TokenBlacklistTestProvider,
 )
 from user_service.application.utils.jwt_utils import JWTUtils  # noqa: E402
 from user_service.run import make_app  # noqa: E402
@@ -74,9 +74,9 @@ async def test_providers(
     token_blacklist: InMemoryTokenBlacklistRepository,
 ) -> list[Provider]:
     return [
-        TestDatabaseProvider(session_factory),
-        TestEventPublisherProvider(event_publisher),
-        TestTokenBlacklistProvider(token_blacklist),
+        DatabaseTestProvider(session_factory),
+        EventPublisherTestProvider(event_publisher),
+        TokenBlacklistTestProvider(token_blacklist),
     ]
 
 

@@ -35,9 +35,8 @@ class RegisterUseCase:
             hashed_password = self.jwt_utils.hash_password(password.value)
             user = self._to_user(command, hashed_password)
             user = await self.user_repository.create(user)
+            await self._publish_user_registered(user)
             await self.tx_manager.commit()
-
-        await self._publish_user_registered(user)
 
         return user
 

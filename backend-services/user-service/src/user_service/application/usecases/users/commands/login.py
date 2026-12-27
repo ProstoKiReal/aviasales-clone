@@ -40,9 +40,8 @@ class LoginUseCase:
 
         async with self.tx_manager:
             await self.user_repository.set_otp_secret(user, otp_secret)
+            await self._publish_otp_requested(user, otp_code)
             await self.tx_manager.commit()
-
-        await self._publish_otp_requested(user, otp_code)
 
         return AccessTokenDTO(
             access_token=self.jwt_utils.create_access_token(

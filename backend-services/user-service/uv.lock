@@ -3,8 +3,10 @@ revision = 5
 requires-python = ">=3.13"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
-    "python_full_version < '3.15' and platform_python_implementation != 'PyPy'",
-    "platform_python_implementation == 'PyPy'",
+    "python_full_version == '3.14.*' and platform_python_implementation != 'PyPy'",
+    "python_full_version >= '3.14' and platform_python_implementation == 'PyPy'",
+    "python_full_version < '3.14' and platform_python_implementation != 'PyPy'",
+    "python_full_version < '3.14' and platform_python_implementation == 'PyPy'",
 ]
 
 [[package]]
@@ -644,6 +646,21 @@ wheels = [
 [package.optional-dependencies]
 rabbit = [
     { name = "aio-pika" },
+]
+
+[[package]]
+name = "faststream-outbox"
+version = "1.1.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "faststream" },
+    { name = "pydantic" },
+    { name = "sqlalchemy", extra = ["asyncio"] },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/1b/3e/6fc774281f264067ef159fe9878c97466df35dd040556a20c04cdd50d324/faststream_outbox-1.1.0.tar.gz", hash = "sha256:a8dcabae4c9dc09a1297608b91119cde070d5024eb4fe6a89b1b410765443d87", size = 100827, upload-time = "2026-12-07T12:23:05.992Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/03/6b/497b941247b6cd4c117dc4aa878b8085791ef2945c4b8561802d0ec2adda/faststream_outbox-1.1.0-py3-none-any.whl", hash = "sha256:e9d5dd49dce0c8562a6f5511e37e4ee3eaf2e3ed0ff8cabfe8f40930a2f558c7", size = 121435, upload-time = "2026-12-07T12:23:04.912Z" },
 ]
 
 [[package]]
@@ -1504,6 +1521,7 @@ dependencies = [
     { name = "fastapi" },
     { name = "fastapi-error-map" },
     { name = "faststream", extra = ["rabbit"] },
+    { name = "faststream-outbox" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "pyjwt" },
@@ -1533,6 +1551,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.165.2" },
     { name = "fastapi-error-map", specifier = ">=1.0.0" },
     { name = "faststream", extras = ["rabbit"], specifier = ">=0.7.9" },
+    { name = "faststream-outbox", specifier = ">=1.1.0" },
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },
     { name = "pyjwt", specifier = ">=2.15.1" },
