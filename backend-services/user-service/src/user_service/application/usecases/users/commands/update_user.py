@@ -8,6 +8,7 @@ from user_service.application.usecases.users.dtos import UpdateUserCommand
 from user_service.application.usecases.users.errors import UserNotFoundError
 from user_service.application.utils.jwt_utils import JWTUtils
 from user_service.domain.users.entities import User
+from user_service.domain.users.errors import EmailAlreadyExistsError
 from user_service.domain.users.value_objects import Password, UserRole
 
 
@@ -33,6 +34,12 @@ class UpdateUserUseCase:
             existing_user = await self.user_repository.get(user_id)
             if existing_user is None:
                 raise UserNotFoundError()
+            if command.email is not None:
+                user_by_email = await self.user_repository.get_user_by_email(
+                    command.email,
+                )
+                if user_by_email is not None and user_by_email.id != user_id:
+                    raise EmailAlreadyExistsError()
             updated = await self.user_repository.update(
                 user_id,
                 self._to_user(existing_user, command),

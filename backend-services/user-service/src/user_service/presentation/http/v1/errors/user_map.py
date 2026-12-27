@@ -70,6 +70,9 @@ REFRESH_TOKEN_ERROR_MAP = {
 
 UPDATE_USER_ERROR_MAP = {
     **ADMIN_ERROR_MAP,
+    EmailAlreadyExistsError: status.HTTP_409_CONFLICT,
+    UserWeakPasswordError: status.HTTP_400_BAD_REQUEST,
+    AdminWeakPasswordError: status.HTTP_400_BAD_REQUEST,
     UserNotFoundError: status.HTTP_404_NOT_FOUND,
 }
 
