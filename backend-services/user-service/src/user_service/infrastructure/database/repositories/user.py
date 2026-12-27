@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from user_service.application.ports.database.repositories import UserRepository
@@ -75,14 +75,17 @@ class AlchemyUserRepository(UserRepository):
         user_data: User,
         otp_secret: str | None,
     ) -> None:
-        user = self._to_model(user_data)
-        user.otp_secret = otp_secret
-        self.session.add(user)
+        query = (
+            update(UserModel)
+            .where(UserModel.id == user_data.id)
+            .values(otp_secret=otp_secret)
+        )
+        await self.session.execute(query)
 
     async def get_otp_secret(self, user_id: uuid.UUID) -> str | None:
         query = select(UserModel.otp_secret).where(UserModel.id == user_id)
         res = await self.session.execute(query)
-        return str(res.scalar_one_or_none())
+        return res.scalar_one_or_none()
 
     @staticmethod
     def _to_domain(model: UserModel | None) -> User | None:
