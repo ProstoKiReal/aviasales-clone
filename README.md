@@ -1,24 +1,24 @@
 # aviasales-clone
 
-Учебный проект - клон мемного агрегатора продажи билетов
+Учебный проект — клон агрегатора продажи авиабилетов.
 
 ## Сервисы
 
-### Плфтформа
+### Платформа
 
-Инфраструктура, развёртывание прроекта: Docker, Nginx, KrakenD, CI/CD и т д
+Инфраструктура, развёртывание проекта: Docker, KrakenD, RabbitMQ, Redis, PostgreSQL.
 
 ### Пользователь
 
-Аккаунт, профиль пользователя
+Аккаунт и профиль пользователя. Реализован в `backend-services/user-service`.
 
 ### Каталог
 
-Поиск подходящего рейса по подходящим дата. Модуль B2C.
+Поиск подходящего рейса по подходящим датам. Модуль B2C.
 
 ### Бронирование
 
-Пронирование билета
+Бронирование билета.
 
 ### Инвентарь
 
@@ -26,15 +26,157 @@
 
 ### Уведомления
 
-Доставка уведомлений до бользователя о: брони, успешной оплате и т д
+Доставка уведомлений пользователю: бронь, успешная оплата и т. д.
 
 ### Оплата
 
-Оплата заказаных билетов
+Оплата заказанных билетов.
 
 ### MCP
 
-Набор инструментов для нейронок для заказа билетов через AI агентов.
+Набор инструментов для нейронок для заказа билетов через AI-агентов.
+
+## Требования для запуска
+
+На компьютере должны быть установлены:
+
+- Docker Engine или Docker Desktop;
+- Docker Compose plugin (поддерживающий `include` в compose-файле);
+- `openssl` — для генерации dev JWT-ключей;
+- опционально `just` — для удобного запуска через `just up`.
+
+Для запуска тестов дополнительно понадобятся:
+
+- Python 3.13;
+- `uv` — менеджер зависимостей и виртуальных окружений.
+
+## Первичная настройка
+
+### 1. Переменные окружения
+
+Скопируй примеры `.env`:
+
+```bash
+cp backend-services/user-service/.env.example backend-services/user-service/.env
+cp platform/.env.example platform/.env
+```
+
+Файлы `.env` содержат локальные настройки сервисов и не должны коммититься в git.
+
+Основные параметры:
+
+- `backend-services/user-service/.env` — PostgreSQL, RabbitMQ, Redis, JWT, порт приложения и TTL подтверждения email;
+- `platform/.env` — RabbitMQ, порты KrakenD, адреса user-service и JWKS для шлюза.
+
+При необходимости поменяй порты и dev-пароли в скопированных `.env` под своё окружение.
+
+### 2. JWT-ключи
+
+Для user-service нужны RSA-ключи подписи JWT в `backend-services/user-service/certs/`:
+
+```bash
+cd backend-services/user-service
+./scripts/generate-dev-keys.sh
+cd ../..
+```
+
+Скрипт создаст:
+
+```text
+backend-services/user-service/certs/jwt-private.pem
+backend-services/user-service/certs/jwt-public.pem
+```
+
+Ключи добавлены в `.gitignore`, их не нужно коммитить.
+
+## Запуск
+
+Из корня репозитория:
+
+```bash
+docker compose up --build -d
+```
+
+Или, если установлен `just`:
+
+```bash
+just up
+```
+
+Будут подняты:
+
+- PostgreSQL;
+- RabbitMQ;
+- Redis;
+- KrakenD API Gateway;
+- user-service.
+
+Проверить состояние контейнеров:
+
+```bash
+docker compose ps
+```
+
+### Адреса
+
+- KrakenD gateway: `http://127.0.0.1:8080`
+- Проверка gateway:
+  ```bash
+  curl http://127.0.0.1:8080/api/v1/user-service/dev/ping
+  ```
+- RabbitMQ management UI: `http://localhost:15672`
+- PostgreSQL: `localhost:5432`
+
+Публичные API-ручки доступны через KrakenD с префиксом сервиса, например:
+
+```text
+POST http://127.0.0.1:8080/api/v1/user-service/users/register
+POST http://127.0.0.1:8080/api/v1/user-service/users/login
+GET  http://127.0.0.1:8080/api/v1/user-service/users/me
+```
+
+### Остановка
+
+```bash
+docker compose down
+```
+
+Остановить и удалить volumes с данными БД/брокеров:
+
+```bash
+docker compose down -v
+```
+
+## Тесты
+
+Тесты находятся в `backend-services/user-service/tests`:
+
+- `tests/unit` — unit-тесты по слоям;
+- `tests/integration` — интеграционные тесты с testcontainers PostgreSQL, Redis и RabbitMQ;
+- `tests/integration/users` — тесты ручек пользователя;
+- `tests/integration/dev` — dev-ручки.
+
+Для тестов не нужно вручную запускать PostgreSQL/Redis/RabbitMQ: testcontainers поднимет контейнеры сам, но Docker-демон должен быть запущен.
+
+```bash
+cd backend-services/user-service
+uv sync --locked
+uv run pytest
+```
+
+Запуск только unit-тестов:
+
+```bash
+uv run pytest tests/unit
+```
+
+Запуск с расчётом branch coverage:
+
+```bash
+uv run pytest tests/
+```
+
+По умолчанию отчёт coverage выводится в консоль; миграции исключены из расчёта в `pyproject.toml`.
 
 ## Дополнительно
 

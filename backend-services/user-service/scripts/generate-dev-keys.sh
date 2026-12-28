@@ -2,7 +2,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CERTS_DIR="${SCRIPT_DIR}/../src/certs"
+CERTS_DIR="${SCRIPT_DIR}/../certs"
 PRIVATE_KEY="${CERTS_DIR}/jwt-private.pem"
 PUBLIC_KEY="${CERTS_DIR}/jwt-public.pem"
 
