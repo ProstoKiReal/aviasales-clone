@@ -32,6 +32,9 @@ class RefreshTokenUseCase:
         except TokenDecodeError as exc:
             raise InvalidTokenError() from exc
 
+        if payload.get("token_type") != "refresh":
+            raise InvalidTokenError()
+
         if await self.token_blacklist_repository.contains(command.refresh_token):
             raise InvalidTokenError()
 
@@ -46,5 +49,12 @@ class RefreshTokenUseCase:
         user = await self.user_repository.get(user_id)
         if not user:
             raise UserNotFoundError()
+
+        ttl_seconds = self.jwt_utils.get_remaining_ttl_seconds(payload)
+        if ttl_seconds > 0:
+            await self.token_blacklist_repository.add(
+                command.refresh_token,
+                ttl_seconds,
+            )
 
         return self.jwt_utils.create_token_pair(user.id)

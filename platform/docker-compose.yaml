@@ -28,6 +28,7 @@ services:
     command: ["run", "-c", "/etc/krakend/krakend.tmpl"]
     volumes:
       - ./krakend/krakend.tmpl:/etc/krakend/krakend.tmpl:ro
+      - ./krakend/blacklist_check.lua:/etc/krakend/blacklist_check.lua:ro
     ports:
       - "${KRAKEND_BIND_ADDRESS}:${KRAKEND_PORT}:8080"
     networks:

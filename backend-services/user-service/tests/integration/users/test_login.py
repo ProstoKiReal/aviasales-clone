@@ -173,3 +173,42 @@ async def test_login_rejects_missing_password(
 
     assert response.status_code == 422
     assert event_publisher.events == []
+
+
+async def test_login_token_cannot_access_protected_routes(
+    client,
+    user,
+    login_payload,
+):
+    login_response = await client.post(LOGIN_URL, json=login_payload)
+    assert login_response.status_code == 200
+    login_token = login_response.json()["access_token"]
+
+    response = await client.get(
+        "/api/v1/users/me",
+        headers={"Authorization": f"Bearer {login_token}"},
+    )
+
+    assert response.status_code == 401
+
+
+async def test_login_token_allows_check_code(
+    client,
+    user,
+    login_payload,
+    event_publisher,
+):
+    login_response = await client.post(LOGIN_URL, json=login_payload)
+    assert login_response.status_code == 200
+    login_token = login_response.json()["access_token"]
+    otp_code = event_publisher.events[-1][1]["otp_code"]
+
+    response = await client.post(
+        "/api/v1/users/check-code",
+        json={"otp_code": otp_code},
+        headers={"Authorization": f"Bearer {login_token}"},
+    )
+
+    assert response.status_code == 200
+    assert response.cookies.get("access_token") is not None
+    assert response.cookies.get("refresh_token") is not None

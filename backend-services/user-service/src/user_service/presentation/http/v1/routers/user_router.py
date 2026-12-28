@@ -19,13 +19,18 @@ from user_service.application.usecases.users.commands.verify_email import (
 from user_service.application.usecases.users.queries.check_code import (
     CheckCodeUseCase,
 )
+from user_service.application.usecases.users.queries.check_token_blacklist import (
+    CheckTokenBlacklistUseCase,
+)
 from user_service.application.usecases.users.queries.get_all_users import (
     GetAllUsersUseCase,
 )
+from user_service.application.usecases.users.queries.get_me import GetMeUseCase
 from user_service.application.usecases.users.queries.get_user import GetUserUseCase
 from user_service.application.usecases.users.queries.refresh_token import (
     RefreshTokenUseCase,
 )
+from user_service.application.usecases.users.dtos import OtpPendingUser
 from user_service.application.utils.jwt_utils import JWTUtils
 from user_service.domain.users.entities import User
 from user_service.presentation.http.routing import ErrorAwareDishkaRoute
@@ -64,6 +69,7 @@ from user_service.presentation.http.v1.schemas import (
     UserCreate,
     UserLogin,
     UserResponse,
+    TokenBlacklistCheck,
     UserUpdate,
     VerifyEmailRequest,
 )
@@ -113,10 +119,10 @@ async def check_code(
     code: OTPCode,
     config: FromDishka[Config],
     usecase: FromDishka[CheckCodeUseCase],
-    current_user: FromDishka[User],
+    current_user: FromDishka[OtpPendingUser],
 ):
     command = to_check_code_command(code)
-    tokens = await usecase(current_user, command)
+    tokens = await usecase(current_user.user, command)
     set_token_cookies(
         response,
         tokens.access_token,
@@ -133,9 +139,9 @@ async def check_code(
 )
 async def resend_otp(
     usecase: FromDishka[ResendOtpUseCase],
-    current_user: FromDishka[User],
+    current_user: FromDishka[OtpPendingUser],
 ):
-    return await usecase(current_user)
+    return await usecase(current_user.user)
 
 
 @router.post(
@@ -169,9 +175,11 @@ async def login(
     error_map=PROFILE_ERROR_MAP,
 )
 async def get_profile(
+    usecase: FromDishka[GetMeUseCase],
     current_user: FromDishka[User],
 ):
-    return to_user_response(current_user)
+    user = await usecase(current_user.id, current_user)
+    return to_user_response(user)
 
 
 @router.post(
@@ -234,6 +242,17 @@ async def get_jwks(
     jwt_utils: FromDishka[JWTUtils],
 ):
     return jwt_utils.get_jwks()
+
+
+@router.post(
+    "/internal/blacklist-check",
+    status_code=status.HTTP_200_OK,
+)
+async def internal_blacklist_check(
+    payload: TokenBlacklistCheck,
+    usecase: FromDishka[CheckTokenBlacklistUseCase],
+):
+    return {"blacklisted": await usecase(payload.token)}
 
 
 @router.get(

@@ -27,6 +27,15 @@ from .async_db_fixtures import (  # noqa: E402
     template_db_engine,
     test_postgres_url,
 )
+from .rabbitmq_fixtures import (  # noqa: E402
+    rabbitmq_container,
+    rabbitmq_url,
+)
+from .redis_fixtures import (  # noqa: E402
+    redis_client,
+    redis_container,
+    redis_url,
+)
 from .providers import (  # noqa: E402
     InMemoryTokenBlacklistRepository,
     RecordingEventPublisher,
@@ -41,6 +50,11 @@ from user_service.setup.config import config  # noqa: E402
 __all__ = [
     "engine",
     "postgres",
+    "rabbitmq_container",
+    "rabbitmq_url",
+    "redis_client",
+    "redis_container",
+    "redis_url",
     "run_migrations",
     "session",
     "session_factory",

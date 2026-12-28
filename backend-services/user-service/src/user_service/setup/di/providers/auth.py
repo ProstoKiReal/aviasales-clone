@@ -8,6 +8,7 @@ from user_service.application.ports.cache import TokenBlacklistRepository
 from user_service.application.usecases.users.queries.get_user_by_id import (
     GetUserByIdUseCase,
 )
+from user_service.application.usecases.users.dtos import OtpPendingUser
 from user_service.application.usecases.users.errors import (
     AuthenticatedUserNotFoundError,
     InvalidAuthenticationSchemeError,
@@ -23,13 +24,13 @@ from user_service.domain.users.entities import User
 class AuthProvider(Provider):
     scope = Scope.REQUEST
 
-    @provide
-    async def get_current_user(
+    async def _authenticate_request(
         self,
+        request: Request,
         get_user_by_id_use_case: GetUserByIdUseCase,
         jwt_utils: JWTUtils,
         token_blacklist_repository: TokenBlacklistRepository,
-        request: Request,
+        allowed_token_types: set[str],
     ) -> User:
         authorization = request.headers.get("Authorization")
 
@@ -54,6 +55,9 @@ class AuthProvider(Provider):
         if await token_blacklist_repository.contains(token):
             raise InvalidTokenError()
 
+        if decoded_token.get("token_type") not in allowed_token_types:
+            raise InvalidTokenError()
+
         try:
             user_id = uuid.UUID(str(decoded_token.get("sub")))
         except ValueError as err:
@@ -64,3 +68,36 @@ class AuthProvider(Provider):
             raise AuthenticatedUserNotFoundError()
 
         return user
+
+    @provide
+    async def get_current_user(
+        self,
+        get_user_by_id_use_case: GetUserByIdUseCase,
+        jwt_utils: JWTUtils,
+        token_blacklist_repository: TokenBlacklistRepository,
+        request: Request,
+    ) -> User:
+        return await self._authenticate_request(
+            request=request,
+            get_user_by_id_use_case=get_user_by_id_use_case,
+            jwt_utils=jwt_utils,
+            token_blacklist_repository=token_blacklist_repository,
+            allowed_token_types={"access"},
+        )
+
+    @provide
+    async def get_otp_pending_user(
+        self,
+        get_user_by_id_use_case: GetUserByIdUseCase,
+        jwt_utils: JWTUtils,
+        token_blacklist_repository: TokenBlacklistRepository,
+        request: Request,
+    ) -> OtpPendingUser:
+        user = await self._authenticate_request(
+            request=request,
+            get_user_by_id_use_case=get_user_by_id_use_case,
+            jwt_utils=jwt_utils,
+            token_blacklist_repository=token_blacklist_repository,
+            allowed_token_types={"otp", "access"},
+        )
+        return OtpPendingUser(user=user)

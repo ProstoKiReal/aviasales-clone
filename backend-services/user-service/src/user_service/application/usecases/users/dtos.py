@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from user_service.domain.users.entities import User
+
 
 @dataclass(frozen=True)
 class RegisterUserCommand:
@@ -46,3 +48,8 @@ class TokenPairDTO:
 class LogoutCommand:
     access_token: str | None = None
     refresh_token: str | None = None
+
+
+@dataclass(frozen=True)
+class OtpPendingUser:
+    user: User

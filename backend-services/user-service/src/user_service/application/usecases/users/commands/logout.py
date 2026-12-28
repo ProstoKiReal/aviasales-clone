@@ -1,5 +1,3 @@
-from datetime import UTC, datetime
-
 from user_service.application.errors import TokenDecodeError
 from user_service.application.ports.cache import TokenBlacklistRepository
 from user_service.application.usecases.users.dtos import LogoutCommand
@@ -28,10 +26,6 @@ class LogoutUseCase:
         except TokenDecodeError:
             return
 
-        exp = payload.get("exp")
-        if not isinstance(exp, (int, float)):
-            return
-
-        ttl_seconds = int(exp - datetime.now(UTC).timestamp())
+        ttl_seconds = self.jwt_utils.get_remaining_ttl_seconds(payload)
         if ttl_seconds > 0:
             await self.token_blacklist_repository.add(token, ttl_seconds)

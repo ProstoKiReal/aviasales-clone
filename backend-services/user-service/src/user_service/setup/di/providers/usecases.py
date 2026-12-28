@@ -22,9 +22,13 @@ from user_service.application.usecases.users.commands.verify_email import (
 from user_service.application.usecases.users.queries.check_code import (
     CheckCodeUseCase,
 )
+from user_service.application.usecases.users.queries.check_token_blacklist import (
+    CheckTokenBlacklistUseCase,
+)
 from user_service.application.usecases.users.queries.get_all_users import (
     GetAllUsersUseCase,
 )
+from user_service.application.usecases.users.queries.get_me import GetMeUseCase
 from user_service.application.usecases.users.queries.get_user import GetUserUseCase
 from user_service.application.usecases.users.queries.get_user_by_id import (
     GetUserByIdUseCase,
@@ -119,6 +123,10 @@ class UseCaseProvider(Provider):
         return UpdateUserUseCase(tx_manager, user_repository, jwt_utils)
 
     @provide
+    def get_me_use_case(self) -> GetMeUseCase:
+        return GetMeUseCase()
+
+    @provide
     def get_get_user_use_case(
         self,
         user_repository: UserRepository,
@@ -159,6 +167,13 @@ class UseCaseProvider(Provider):
         token_blacklist_repository: TokenBlacklistRepository,
     ) -> LogoutUseCase:
         return LogoutUseCase(jwt_utils, token_blacklist_repository)
+
+    @provide
+    def get_check_token_blacklist_use_case(
+        self,
+        token_blacklist_repository: TokenBlacklistRepository,
+    ) -> CheckTokenBlacklistUseCase:
+        return CheckTokenBlacklistUseCase(token_blacklist_repository)
 
     @provide
     def get_verify_token_use_case(

@@ -52,6 +52,7 @@ class JWTUtils:
         algorithm: str | None = None,
         expire_timedelta: timedelta | None = None,
         expire_minutes: int | None = None,
+        token_type: str | None = None,
     ):
         private_key = private_key or self.get_private_key()
         algorithm = algorithm or self.config.auth_jwt.ALGORITHM
@@ -71,6 +72,8 @@ class JWTUtils:
             exp=expire,
             iat=now,
         )
+        if token_type is not None:
+            to_encode["token_type"] = token_type
         encoded = jwt.encode(
             to_encode,
             private_key,
@@ -103,12 +106,17 @@ class JWTUtils:
         self,
         data: dict,
         expire_minutes: int | None = None,
+        token_type: str = "access",
     ) -> str:
-        expire_minutes = expire_minutes or self.config.auth_jwt.ACCESS_TOKEN_EXPIRE_MINUTES
+        expire_minutes = (
+            expire_minutes
+            or self.config.auth_jwt.ACCESS_TOKEN_EXPIRE_MINUTES
+        )
 
         return self.encode_jwt(
             payload=data,
             expire_minutes=expire_minutes,
+            token_type=token_type,
         )
 
 
@@ -118,6 +126,7 @@ class JWTUtils:
             expire_timedelta=timedelta(
                 days=self.config.auth_jwt.REFRESH_TOKEN_EXPIRE_DAYS,
             ),
+            token_type="refresh",
         )
 
     def create_token_pair(self, user_id: uuid.UUID) -> TokenPairDTO:
@@ -125,6 +134,14 @@ class JWTUtils:
             access_token=self.create_access_token({"sub": str(user_id)}),
             refresh_token=self.create_refresh_token({"sub": str(user_id)}),
         )
+
+    @staticmethod
+    def get_remaining_ttl_seconds(payload: dict) -> int:
+        exp = payload.get("exp")
+        if not isinstance(exp, (int, float)):
+            return 0
+        remaining = int(exp - datetime.now(UTC).timestamp())
+        return max(remaining, 0)
 
     @staticmethod
     def hash_password(password: str) -> str:

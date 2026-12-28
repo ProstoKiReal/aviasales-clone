@@ -1,3 +1,4 @@
+import uuid
 from functools import wraps
 from inspect import signature
 
@@ -5,6 +6,7 @@ from user_service.application.usecases.users.errors import (
     ForbiddenError,
     UserNotInArgumentsError,
 )
+from user_service.domain.users.entities import User
 from user_service.domain.users.value_objects import UserRole
 
 
@@ -25,3 +27,8 @@ def require_roles(allowed_roles: list[UserRole]):
         return wrapper
 
     return decorator
+
+
+def ensure_user_access(user_id: uuid.UUID, current_user: User) -> None:
+    if current_user.id != user_id:
+        raise ForbiddenError()

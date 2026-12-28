@@ -1,7 +1,7 @@
 import uuid
 from dataclasses import replace
 
-from user_service.application.permissions import require_roles
+from user_service.application.permissions import ensure_user_access
 from user_service.application.ports.database import TXManager
 from user_service.application.ports.database.repositories import UserRepository
 from user_service.application.usecases.users.dtos import UpdateUserCommand
@@ -9,7 +9,7 @@ from user_service.application.usecases.users.errors import UserNotFoundError
 from user_service.application.utils.jwt_utils import JWTUtils
 from user_service.domain.users.entities import User
 from user_service.domain.users.errors import EmailAlreadyExistsError
-from user_service.domain.users.value_objects import Password, UserRole
+from user_service.domain.users.value_objects import Password
 
 
 class UpdateUserUseCase:
@@ -23,13 +23,14 @@ class UpdateUserUseCase:
         self.user_repository = user_repository
         self.jwt_utils = jwt_utils
 
-    @require_roles([UserRole.ADMIN])
     async def __call__(
         self,
         user_id: uuid.UUID,
         command: UpdateUserCommand,
         user: User,
     ) -> User:
+        ensure_user_access(user_id, user)
+
         async with self.tx_manager:
             existing_user = await self.user_repository.get(user_id)
             if existing_user is None:
@@ -55,10 +56,14 @@ class UpdateUserUseCase:
         user: User,
         command: UpdateUserCommand,
     ) -> User:
-        changes: dict[str, str] = {}
+        changes: dict[str, str | bool | uuid.UUID] = {}
         if command.username is not None:
             changes["username"] = command.username
-        if command.email is not None:
+        if command.email is not None and command.email != user.email:
+            changes["email"] = command.email
+            changes["email_verified"] = False
+            changes["token"] = uuid.uuid4()
+        elif command.email is not None:
             changes["email"] = command.email
         if command.password is not None:
             password = Password(command.password, user.role)

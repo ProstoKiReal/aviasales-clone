@@ -144,6 +144,7 @@ async def test_update_me_updates_all_fields(
     user = await get_user_by_email(update_payload["email"])
     assert user is not None
     assert user.username == update_payload["username"]
+    assert user.email_verified is False
     assert JWTUtils.validate_password(
         update_payload["password"],
         user.password_hash,
@@ -200,14 +201,57 @@ async def test_update_me_with_empty_payload_keeps_user_unchanged(
     assert user.email == admin_user.email
 
 
-async def test_update_me_rejects_regular_user(
+async def test_update_me_allows_regular_user_to_update_own_profile(
     client,
     regular_user,
     make_auth_headers,
     get_user_by_email,
 ):
+    # Arrange
     headers = make_auth_headers(regular_user)
-    payload = {"username": "hacked"}
+    payload = {
+        "username": "updateduser",
+        "email": "updated-user@example.com",
+        "password": "NewUserPassword1!",
+    }
+
+    # Act
+    response = await client.put(
+        UPDATE_ME_URL,
+        json=payload,
+        headers=headers,
+    )
+
+    # Assert
+    assert response.status_code == 200
+    assert response.json()["id"] == str(regular_user.id)
+    assert response.json()["username"] == payload["username"]
+    assert response.json()["email"] == payload["email"]
+    assert response.json()["role"] == UserRole.USER.value
+
+    user = await get_user_by_email(payload["email"])
+    assert user is not None
+    assert user.username == payload["username"]
+    assert JWTUtils.validate_password(
+        payload["password"],
+        user.password_hash,
+    )
+
+
+async def test_update_me_does_not_allow_changing_other_users(
+    client,
+    regular_user,
+    other_user,
+    make_auth_headers,
+    get_user_by_email,
+):
+    headers = make_auth_headers(regular_user)
+    payload = {
+        "username": "regularupdated",
+        "id": str(other_user.id),
+        "role": UserRole.ADMIN.value,
+        "email_verified": False,
+    }
 
     response = await client.put(
         UPDATE_ME_URL,
@@ -215,11 +259,19 @@ async def test_update_me_rejects_regular_user(
         headers=headers,
     )
 
-    assert response.status_code == 403
+    assert response.status_code == 200
+    assert response.json()["id"] == str(regular_user.id)
+    assert response.json()["role"] == UserRole.USER.value
 
-    user = await get_user_by_email(regular_user.email)
-    assert user is not None
-    assert user.username == regular_user.username
+    updated_regular_user = await get_user_by_email(regular_user.email)
+    assert updated_regular_user is not None
+    assert updated_regular_user.username == payload["username"]
+    assert updated_regular_user.role == UserRole.USER
+
+    unchanged_other_user = await get_user_by_email(other_user.email)
+    assert unchanged_other_user is not None
+    assert unchanged_other_user.username == other_user.username
+    assert unchanged_other_user.role == UserRole.USER
 
 
 async def test_update_me_rejects_missing_token(

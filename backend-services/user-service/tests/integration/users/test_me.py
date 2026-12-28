@@ -42,6 +42,26 @@ async def user(
     return user
 
 
+@pytest_asyncio.fixture
+async def other_user(session) -> UserModel:
+    now = datetime.now(UTC)
+    user = UserModel(
+        id=uuid.uuid4(),
+        username="other",
+        email="other@example.com",
+        password_hash="password-hash",
+        role=UserRole.USER,
+        email_verified=True,
+        token=uuid.uuid4(),
+        otp_secret=None,
+        created_at=now,
+        updated_at=now,
+    )
+    session.add(user)
+    await session.commit()
+    return user
+
+
 @pytest.fixture
 def access_token(jwt_utils, user: UserModel) -> str:
     return jwt_utils.create_access_token({"sub": str(user.id)})
@@ -132,3 +152,17 @@ async def test_me_rejects_blacklisted_token(
     response = await client.get(ME_URL, headers=auth_headers)
 
     assert response.status_code == 401
+
+
+async def test_me_ignores_foreign_user_id(
+    client,
+    user,
+    other_user,
+    auth_headers,
+):
+    params = {"user_id": str(other_user.id)}
+
+    response = await client.get(ME_URL, params=params, headers=auth_headers)
+
+    assert response.status_code == 200
+    assert response.json()["id"] == str(user.id)

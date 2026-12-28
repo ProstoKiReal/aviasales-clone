@@ -43,6 +43,11 @@ async def user(
 
 
 @pytest.fixture
+def access_token(jwt_utils, user: UserModel) -> str:
+    return jwt_utils.create_access_token({"sub": str(user.id)})
+
+
+@pytest.fixture
 def refresh_token(jwt_utils, user: UserModel) -> str:
     return jwt_utils.create_refresh_token({"sub": str(user.id)})
 
@@ -137,3 +142,30 @@ async def test_refresh_rejects_blacklisted_token(
     response = await client.post(REFRESH_URL)
 
     assert response.status_code == 401
+
+
+async def test_refresh_rejects_access_token(client, access_token):
+    client.cookies.set("refresh_token", access_token)
+
+    response = await client.post(REFRESH_URL)
+
+    assert response.status_code == 401
+
+
+async def test_refresh_invalidates_old_refresh_token(
+    client,
+    refresh_token,
+    token_blacklist,
+):
+    client.cookies.set("refresh_token", refresh_token)
+
+    first_response = await client.post(REFRESH_URL)
+
+    assert first_response.status_code == 200
+    assert refresh_token in token_blacklist.tokens
+    assert token_blacklist.tokens[refresh_token] > 0
+
+    client.cookies.clear()
+    client.cookies.set("refresh_token", refresh_token)
+    second_response = await client.post(REFRESH_URL)
+    assert second_response.status_code == 401

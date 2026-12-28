@@ -64,3 +64,7 @@ class VerifyEmailRequest(BaseModel):
 
 class AccessToken(BaseModel):
     access_token: str = Field(...)
+
+
+class TokenBlacklistCheck(BaseModel):
+    token: str

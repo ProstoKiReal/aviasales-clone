@@ -47,6 +47,7 @@ class LoginUseCase:
             access_token=self.jwt_utils.create_access_token(
                 {"sub": str(user.id)},
                 5,
+                token_type="otp",
             ),
         )
 
