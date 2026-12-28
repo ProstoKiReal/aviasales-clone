@@ -4,208 +4,227 @@
 
 ## Сервисы
 
-### Платформа
+### Платформа (`platform/`)
 
-Инфраструктура, развёртывание проекта: Docker, KrakenD, RabbitMQ, Redis, PostgreSQL.
+Инфраструктура платформы: API Gateway KrakenD и брокер сообщений RabbitMQ. Redis и PostgreSQL в платформенный compose не входят — их поднимают compose-файлы самих сервисов.
 
-### Frontend
+#### Технологии
 
-Личный кабинет и администрирование пользователей: Vue 3, TypeScript, Vite, Nuxt UI.
-Реализован в `frontend/`, подробности — в [`frontend/README.md`](frontend/README.md).
+| Технология | Применение |
+|---|---|
+| Docker Compose | Описание сервисов платформы и подключение к общей сети `app_net` |
+| KrakenD 3.0.8 | API Gateway: маршрутизация, JWT-проверка через JWKS, rate limit, Lua-проверка blacklist |
+| RabbitMQ 4.3 | События между сервисами |
 
-### Пользователь
+### Frontend (`frontend/`)
 
-Аккаунт и профиль пользователя. Реализован в `backend-services/user-service`.
+Личный кабинет: регистрация, подтверждение почты, вход по OTP, профиль, смена пароля, уведомления, привязка Telegram и админка пользователей. Подробнее — [`frontend/README.md`](frontend/README.md).
 
-### Каталог
+#### Технологии
 
-Поиск подходящего рейса по подходящим датам. Модуль B2C.
+| Технология | Применение |
+|---|---|
+| Vue 3, TypeScript, Vite | SPA-приложение |
+| Vue Router, Pinia | Маршрутизация и состояние сессии |
+| TanStack Query, Axios | Серверные данные, кеш, обновление токенов |
+| Nuxt UI 4, Tailwind CSS 4 | Компоненты, темы, адаптивная вёрстка |
+| Zod | Валидация форм |
+| Nginx | Раздача SPA и проксирование `/api` на KrakenD |
+| Vitest, MSW, Playwright | Unit- и E2E-тесты |
 
-### Бронирование
+### User Service (`backend-services/user-service/`)
 
-Бронирование билета.
+Аккаунты и профили: регистрация, вход, OTP, refresh/logout, подтверждение почты, изменение данных, роли и админский список пользователей. JWT передаётся в HttpOnly cookies.
 
-### Инвентарь
+#### База данных
 
-Интеграция с поставщиками билетов. Модуль B2B.
+```mermaid
+erDiagram
+    USERS {
+        uuid id PK
+        varchar username "NOT NULL, до 255 символов"
+        varchar email UK "NOT NULL, до 255 символов"
+        varchar password_hash "NOT NULL, bcrypt"
+        userroleenum role "NOT NULL, USER или ADMIN"
+        boolean email_verified "NOT NULL, по умолчанию false"
+        uuid token UK "NOT NULL, токен подтверждения email"
+        timestamptz token_issued_at "NOT NULL, время выпуска token"
+        varchar otp_secret "NULL, TOTP-секрет"
+        timestamptz created_at "NOT NULL"
+        timestamptz updated_at "NOT NULL"
+    }
 
-### Уведомления
+    OUTBOX {
+        bigint id PK "autoincrement"
+        varchar queue "NOT NULL, имя очереди или события"
+        bytea payload "NOT NULL, сериализованное событие"
+        jsonb headers "NULL"
+        bigint attempts_count "NOT NULL, по умолчанию 0"
+        bigint deliveries_count "NOT NULL, по умолчанию 0"
+        timestamptz created_at "NOT NULL"
+        timestamptz next_attempt_at "NOT NULL"
+        timestamptz first_attempt_at "NULL"
+        timestamptz last_attempt_at "NULL"
+        timestamptz acquired_at "NULL"
+        uuid acquired_token "NULL, lease-токен воркера"
+        varchar timer_id "NULL, уникален в рамках queue"
+    }
 
-Доставка уведомлений пользователю: подтверждение почты, OTP-коды (и в будущем — бронь, успешная оплата и т. д.).
-Реализовано в `backend-services/notification-service` (Go): email и Telegram, inbox-паттерн, лог отправок в БД.
+    USERS ||..o{ OUTBOX : "события пользователя, user_id внутри payload, без FK"
+```
 
-### Оплата
+#### Технологии
 
-Оплата заказанных билетов.
+| Технология | Применение |
+|---|---|
+| Python 3.13, FastAPI | HTTP API |
+| SQLAlchemy 2 (async), PostgreSQL, Alembic | Работа с данными и миграции |
+| Redis | Blacklist токенов |
+| RabbitMQ, FastStream Outbox | События регистрации и OTP |
+| JWT RS256, bcrypt, PyOTP | Аутентификация, пароли и одноразовые коды |
+| pytest, testcontainers | Тесты |
 
-### MCP
+### Notification Service (`backend-services/notification-service/`)
 
-Набор инструментов для нейронок для заказа билетов через AI-агентов.
+Доставка уведомлений по email и в Telegram: подтверждение почты, OTP-коды, настройки каналов, привязка Telegram и история отправок. Использует inbox-паттерн и дедупликацию сообщений.
 
-## Требования для запуска
+#### База данных
 
-На компьютере должны быть установлены:
+```mermaid
+erDiagram
+    USER_NOTIFICATION_SETTINGS {
+        uuid user_id PK "логическая ссылка на users.id из user-service"
+        boolean email_enabled "NOT NULL, по умолчанию true"
+        boolean telegram_enabled "NOT NULL, по умолчанию false"
+        bigint telegram_chat_id "NULL"
+        jsonb categories "NOT NULL, по умолчанию auth=true"
+        timestamptz created_at "NOT NULL"
+        timestamptz updated_at "NOT NULL"
+    }
 
-- Docker Engine или Docker Desktop;
-- Docker Compose plugin (поддерживающий `include` в compose-файле);
-- `openssl` — для генерации dev JWT-ключей;
-- опционально `just` — для удобного запуска через `just up`.
+    SENT_NOTIFICATIONS {
+        uuid id PK
+        uuid user_id "NOT NULL, индекс вместе с created_at"
+        text type "email_verification или otp"
+        text category "auth"
+        text channel "email или telegram"
+        text recipient "email или chat_id"
+        jsonb payload "NOT NULL, может содержать OTP"
+        text status "sent, failed или skipped"
+        text error "NOT NULL, по умолчанию пустая строка"
+        timestamptz created_at "NOT NULL"
+    }
 
-Для запуска тестов дополнительно понадобятся:
+    TELEGRAM_LINK_CODES {
+        text code PK
+        uuid user_id "NOT NULL, индекс"
+        timestamptz expires_at "NOT NULL"
+        timestamptz used_at "NULL"
+    }
 
-- Python 3.13;
-- `uv` — менеджер зависимостей и виртуальных окружений.
+    INBOX_MESSAGES {
+        text message_id PK "часть составного PK"
+        text consumer PK "часть составного PK"
+        timestamptz processed_at "NOT NULL"
+    }
 
-## Первичная настройка
+    USER_NOTIFICATION_SETTINGS ||..o{ SENT_NOTIFICATIONS : "user_id, один пользователь — много отправок"
+    USER_NOTIFICATION_SETTINGS ||..o{ TELEGRAM_LINK_CODES : "user_id, один пользователь — много кодов"
+```
 
-### 1. Переменные окружения
+#### Технологии
 
-Скопируй примеры `.env`:
+| Технология | Применение |
+|---|---|
+| Go 1.27, `net/http` | HTTP-сервис |
+| PostgreSQL, pgx, goose | Хранение данных и миграции |
+| RabbitMQ, `amqp091-go` | Получение событий из очередей |
+| SMTP, `go-mail` | Отправка писем |
+| Telegram Bot API | Отправка сообщений и привязка чата |
+| testify, testcontainers | Тесты |
+
+### Catalog Service (`backend-services/catalog-service/`)
+
+Поиск подходящих рейсов по датам и параметрам, B2C-каталог. Сервис ещё не реализован, стек и схема БД не выбраны.
+
+### Inventory Service (`backend-services/inventory-service/`)
+
+CRUD билетов и интеграция с внешними API авиакомпаний и поставщиков, B2B-модуль. Сервис ещё не реализован, стек и схема БД не выбраны.
+
+### Booking Service (`backend-services/booking-service/`)
+
+Оформление и бронирование билетов. Сервис ещё не реализован, стек и схема БД не выбраны.
+
+### Payment Service (`backend-services/payment-service/`)
+
+Оплата заказанных билетов. Сервис ещё не реализован, стек и схема БД не выбраны.
+
+### MCP Service (`backend-services/mcp-service/`)
+
+MCP-инструменты для AI-агентов: поиск и заказ билетов. Сервис ещё не реализован, стек и схема БД не выбраны.
+
+## Быстрый старт для ленивых
+
+Нужны **Docker** с плагином Docker Compose (демон должен быть запущен), **just** и `openssl` для генерации dev JWT-ключей. Скрипт рассчитан на Linux.
 
 ```bash
-cp backend-services/user-service/.env.example backend-services/user-service/.env
-cp backend-services/notification-service/.env.example backend-services/notification-service/.env
-cp platform/.env.example platform/.env
+./scripts/setup.sh
 ```
 
-Файлы `.env` содержат локальные настройки сервисов и не должны коммититься в git.
+Скрипт сам:
 
-Основные параметры:
+- проверит окружение;
+- создаст `.env` из `.env.example` для platform, user-service и notification-service, если их ещё нет (существующие файлы не перезаписывает);
+- сгенерирует dev JWT-ключи, если их ещё нет;
+- соберёт и запустит контейнеры через `just up`;
+- дождётся готовности frontend и API и выведет адреса.
 
-- `backend-services/user-service/.env` — PostgreSQL, RabbitMQ, Redis, JWT, порт приложения и TTL подтверждения email;
-- `backend-services/notification-service/.env` — PostgreSQL, RabbitMQ, SMTP (логин/пароль приложения почты), Telegram-бот, ссылка подтверждения почты;
-- `platform/.env` — RabbitMQ, порты KrakenD, адреса user-service, notification-service и JWKS для шлюза.
+После запуска:
 
-При необходимости поменяй порты и dev-пароли в скопированных `.env` под своё окружение.
-
-### 2. JWT-ключи
-
-Для user-service нужны RSA-ключи подписи JWT в `backend-services/user-service/certs/`:
-
-```bash
-cd backend-services/user-service
-./scripts/generate-dev-keys.sh
-cd ../..
-```
-
-Скрипт создаст:
-
-```text
-backend-services/user-service/certs/jwt-private.pem
-backend-services/user-service/certs/jwt-public.pem
-```
-
-Ключи добавлены в `.gitignore`, их не нужно коммитить.
-
-## Запуск
-
-Из корня репозитория:
-
-```bash
-docker compose up --build -d
-```
-
-Или, если установлен `just`:
-
-```bash
-just up
-```
-
-Будут подняты:
-
-- PostgreSQL для user-service (порт 5432 на хосте);
-- PostgreSQL для notification-service (только внутри docker-сети);
-- RabbitMQ;
-- Redis;
-- KrakenD API Gateway;
-- user-service;
-- notification-service;
-- frontend (Nginx: SPA и прокси `/api` на KrakenD).
-
-Проверить состояние контейнеров:
-
-```bash
-docker compose ps
-```
-
-### Адреса
-
-- Frontend (AeroTrip): `http://127.0.0.1:3000`
-- KrakenD gateway: `http://127.0.0.1:8080`
-- Проверка gateway:
-  ```bash
-  curl http://127.0.0.1:8080/api/v1/user-service/dev/ping
-  ```
+- Frontend (AeroTrip): `http://localhost:3000`
+- KrakenD gateway: `http://localhost:8080`
 - RabbitMQ management UI: `http://localhost:15672`
-- PostgreSQL: `localhost:5432`
 
-Публичные API-ручки доступны через KrakenD с префиксом сервиса, например:
+## Что заполнить в `.env`
 
-```text
-POST   http://127.0.0.1:8080/api/v1/user-service/users/register
-POST   http://127.0.0.1:8080/api/v1/user-service/users/login
-POST   http://127.0.0.1:8080/api/v1/user-service/users/resend-verification
-GET    http://127.0.0.1:8080/api/v1/user-service/users/me
-GET    http://127.0.0.1:8080/api/v1/notification-service/notifications/settings
-PATCH  http://127.0.0.1:8080/api/v1/notification-service/notifications/settings
-POST   http://127.0.0.1:8080/api/v1/notification-service/notifications/telegram/link
-GET    http://127.0.0.1:8080/api/v1/notification-service/notifications
-```
+Контейнеры запустятся и с пустыми внешними ключами, но для рабочего сценария — письма с подтверждением почты, OTP для входа и Telegram — обязательно заполнить `backend-services/notification-service/.env`. Файлы `.env` для `platform` и `user-service` уже содержат рабочие dev-значения, а JWT-ключи создаются скриптом. Секреты из `.env` не коммитятся.
 
-Подробнее о notification-service — в `backend-services/notification-service/README.md`.
+### Почта (SMTP)
 
-### Остановка
+Без почты пользователь не получит ссылку подтверждения и OTP-код для входа.
 
-```bash
-docker compose down
-```
+| Переменная | Что указать | Где взять |
+|---|---|---|
+| `SMTP_HOST` | `smtp.yandex.ru` для Яндекса; для другого провайдера — его SMTP-хост | Настройки почтового провайдера |
+| `SMTP_PORT` | `465` для SSL (Яндекс); `587` для STARTTLS | Настройки SMTP провайдера |
+| `SMTP_TLS_MODE` | `auto`, `ssl`, `starttls` или `none`; для Яндекса на 465 — `auto` | Настройки SMTP провайдера |
+| `SMTP_USERNAME` | Полный адрес почты, например `name@yandex.ru` | Ваш почтовый ящик |
+| `SMTP_FROM` | Адрес отправителя, обычно совпадает с `SMTP_USERNAME` | Ваш почтовый ящик |
+| `SMTP_PASSWORD` | Пароль приложения, а не обычный пароль от почты | Яндекс: «Яндекс ID → Безопасность → Пароли приложений» → создать пароль для «Почты». У других провайдеров — пароль приложения/SMTP в настройках почты |
 
-Остановить и удалить volumes с данными БД/брокеров:
+Для примера в `.env.example` уже стоят параметры Яндекса. Ссылка из письма по умолчанию ведёт на `http://localhost:3000/verify-email?token={token}`; если frontend открывается на другом адресе, поменяйте `EMAIL_VERIFICATION_LINK_TEMPLATE`.
 
-```bash
-docker compose down -v
-```
+### Telegram
 
-## Тесты
+Без токена бота не будет работать привязка Telegram и отправка кодов в Telegram. Вход по email при этом продолжит работать.
 
-Тесты находятся в `backend-services/user-service/tests`:
+| Переменная | Что указать | Где взять |
+|---|---|---|
+| `TELEGRAM_BOT_TOKEN` | Токен вида `123456789:AA...` | В Telegram открыть [@BotFather](https://t.me/BotFather): `/newbot` для нового бота или `/mybots` → выбрать бота → `API Token` |
+| `TELEGRAM_BOT_USERNAME` | Username бота без `@`, например `my_trip_bot` | Его сообщает BotFather; также можно открыть `https://api.telegram.org/bot<TOKEN>/getMe` и взять поле `username` |
+| `TELEGRAM_LINK_CODE_TTL_MINUTES` | Время жизни кода привязки, по умолчанию `15` | Необязательно |
 
-- `tests/unit` — unit-тесты по слоям;
-- `tests/integration` — интеграционные тесты с testcontainers PostgreSQL, Redis и RabbitMQ;
-- `tests/integration/users` — тесты ручек пользователя;
-- `tests/integration/dev` — dev-ручки.
-
-Для тестов не нужно вручную запускать PostgreSQL/Redis/RabbitMQ: testcontainers поднимет контейнеры сам, но Docker-демон должен быть запущен.
+После заполнения `.env` перезапустите notification-service:
 
 ```bash
-cd backend-services/user-service
-uv sync --locked
-uv run pytest
+docker compose up -d --force-recreate notification-service
 ```
 
-Запуск только unit-тестов:
-
-```bash
-uv run pytest tests/unit
-```
-
-Запуск с расчётом branch coverage:
-
-```bash
-uv run pytest tests/
-```
-
-По умолчанию отчёт coverage выводится в консоль; миграции исключены из расчёта в `pyproject.toml`.
-
-Тесты notification-service (Go) вынесены в отдельный модуль `backend-services/notification-service/tests`:
-
-```bash
-cd backend-services/notification-service/tests
-go test ./...
-```
+Нужна пошаговая инструкция без скрипта, с JWT-ключами, адресами, остановкой и тестами? Она здесь: [`MANUAL_SETUP.md`](docs/MANUAL_SETUP.md).
 
 ## Дополнительно
 
-- [Задачи](TASKS.md)
-- [Поток GIT разработки](GIT_FLOW.md)
+- [Ручная установка и запуск](docs/MANUAL_SETUP.md)
+- [Задачи](docs/TASKS.md)
+- [Поток GIT разработки](docs/GIT_FLOW.md)
 - [Frontend](frontend/README.md)
