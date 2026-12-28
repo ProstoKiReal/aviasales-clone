@@ -13,6 +13,9 @@ class User:
     role: UserRole = UserRole.USER
     email_verified: bool = False
     token: uuid.UUID = field(default_factory=uuid.uuid4)
+    token_issued_at: datetime = field(
+        default_factory=lambda: datetime.now(timezone.utc),
+    )
     otp_secret: str | None = None
     id: uuid.UUID = field(default_factory=uuid.uuid4)
     created_at: datetime = field(

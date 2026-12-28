@@ -98,7 +98,7 @@ async def test_get_all_users_returns_users_for_admin(
     }
     assert actual_users == expected_users
     for user in body:
-        assert set(user) == {"id", "username", "email", "role"}
+        assert set(user) == {"id", "username", "email", "role", "email_verified"}
 
 
 async def test_get_all_users_rejects_regular_user(

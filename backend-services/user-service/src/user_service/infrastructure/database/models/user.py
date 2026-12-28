@@ -1,6 +1,6 @@
 import uuid
-from dataclasses import dataclass
-from datetime import datetime
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
 
 from sqlalchemy import (
     UUID,
@@ -62,6 +62,12 @@ users_table = Table(
         unique=True,
     ),
     Column(
+        "token_issued_at",
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    ),
+    Column(
         "otp_secret",
         String(),
         nullable=True,
@@ -93,6 +99,9 @@ class UserModel:
     otp_secret: str | None
     created_at: datetime
     updated_at: datetime
+    token_issued_at: datetime = field(
+        default_factory=lambda: datetime.now(UTC),
+    )
 
 
 mapper_registry.map_imperatively(UserModel, users_table)

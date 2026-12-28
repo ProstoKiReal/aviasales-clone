@@ -98,6 +98,7 @@ async def test_update_user_changes_email_and_resets_verification(jwt_utils):
     assert updated.email == "new@example.com"
     assert updated.email_verified is False
     assert updated.token != user.token
+    assert updated.token_issued_at > user.token_issued_at
     tx_manager.commit.assert_awaited_once()
 
 

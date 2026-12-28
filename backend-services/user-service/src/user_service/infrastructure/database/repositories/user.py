@@ -53,6 +53,7 @@ class AlchemyUserRepository(UserRepository):
         model.role = user_data.role
         model.email_verified = user_data.email_verified
         model.token = user_data.token
+        model.token_issued_at = user_data.token_issued_at
         model.otp_secret = user_data.otp_secret
         self.session.add(model)
         return self._to_domain(model)
@@ -100,6 +101,7 @@ class AlchemyUserRepository(UserRepository):
             role=model.role,
             email_verified=model.email_verified,
             token=model.token,
+            token_issued_at=model.token_issued_at,
             otp_secret=model.otp_secret,
             created_at=model.created_at,
             updated_at=model.updated_at,
@@ -115,6 +117,7 @@ class AlchemyUserRepository(UserRepository):
             role=domain.role,
             email_verified=domain.email_verified,
             token=domain.token,
+            token_issued_at=domain.token_issued_at,
             otp_secret=domain.otp_secret,
             created_at=domain.created_at,
             updated_at=domain.updated_at,

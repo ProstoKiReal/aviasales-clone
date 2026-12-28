@@ -59,8 +59,9 @@ async def test_verify_email_rejects_expired_token():
         username="testuser",
         email="test@example.com",
         password_hash="hash",
-        created_at=now - timedelta(minutes=61),
+        created_at=now - timedelta(days=10),
         updated_at=now,
+        token_issued_at=now - timedelta(minutes=61),
     )
     repository = _make_repository(user)
     usecase = VerifyEmailUseCase(

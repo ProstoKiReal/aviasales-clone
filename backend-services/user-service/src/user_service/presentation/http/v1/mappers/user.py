@@ -68,6 +68,7 @@ def to_user_response(user: User) -> UserResponse:
         email=user.email,
         username=user.username,
         role=user.role,
+        email_verified=user.email_verified,
     )
 
 

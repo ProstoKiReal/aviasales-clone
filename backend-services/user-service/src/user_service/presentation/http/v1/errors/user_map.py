@@ -2,6 +2,7 @@ from fastapi import status
 
 from user_service.application.usecases.users.errors import (
     AuthenticatedUserNotFoundError,
+    EmailAlreadyVerifiedError,
     EmailVerificationTokenExpiredError,
     ForbiddenError,
     InvalidAuthenticationSchemeError,
@@ -57,6 +58,11 @@ LOGIN_ERROR_MAP = {
 
 RESEND_OTP_ERROR_MAP = {
     **AUTH_ERROR_MAP,
+}
+
+RESEND_VERIFICATION_ERROR_MAP = {
+    **AUTH_ERROR_MAP,
+    EmailAlreadyVerifiedError: status.HTTP_409_CONFLICT,
 }
 
 PROFILE_ERROR_MAP = {

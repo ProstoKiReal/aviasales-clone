@@ -63,7 +63,7 @@ async def expired_registered_user(
 ):
     user = await get_user_by_email(registered_user["email"])
     assert user is not None
-    user.created_at = datetime.now(UTC) - timedelta(
+    user.token_issued_at = datetime.now(UTC) - timedelta(
         minutes=config.email.TOKEN_TTL_MINUTES + 1,
     )
     await session.commit()

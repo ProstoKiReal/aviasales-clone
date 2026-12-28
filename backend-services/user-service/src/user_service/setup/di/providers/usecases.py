@@ -13,6 +13,9 @@ from user_service.application.usecases.users.commands.register import RegisterUs
 from user_service.application.usecases.users.commands.resend_otp import (
     ResendOtpUseCase,
 )
+from user_service.application.usecases.users.commands.resend_verification_email import (
+    ResendVerificationEmailUseCase,
+)
 from user_service.application.usecases.users.commands.update_user import (
     UpdateUserUseCase,
 )
@@ -94,6 +97,19 @@ class UseCaseProvider(Provider):
             user_repository,
             publisher,
             otp_utils,
+        )
+
+    @provide
+    def get_resend_verification_email_use_case(
+        self,
+        tx_manager: TXManager,
+        user_repository: UserRepository,
+        publisher: EventPublisher,
+    ) -> ResendVerificationEmailUseCase:
+        return ResendVerificationEmailUseCase(
+            tx_manager,
+            user_repository,
+            publisher,
         )
 
     @provide
