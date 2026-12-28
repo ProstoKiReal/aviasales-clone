@@ -25,7 +25,8 @@
             "{{ env "USER_SERVICE_URL" }}"
           ]
         }
-      ]
+      ],
+      "output_encoding": "no-op"
     },
     {
       "endpoint": "/api/v1/user-service/users/verify-email",
@@ -47,13 +48,15 @@
             "{{ env "USER_SERVICE_URL" }}"
           ]
         }
-      ]
+      ],
+      "output_encoding": "no-op"
     },
     {
       "endpoint": "/api/v1/user-service/users/login",
       "method": "POST",
       "input_headers": [
-        "Cookie"
+        "Cookie",
+        "Content-Type"
       ],
       "output_headers": [
         "Set-Cookie"
@@ -75,7 +78,8 @@
             "{{ env "USER_SERVICE_URL" }}"
           ]
         }
-      ]
+      ],
+      "output_encoding": "no-op"
     },
     {
       "endpoint": "/api/v1/user-service/users/refresh",
@@ -103,7 +107,8 @@
             "{{ env "USER_SERVICE_URL" }}"
           ]
         }
-      ]
+      ],
+      "output_encoding": "no-op"
     },
     {
       "endpoint": "/api/v1/user-service/users/logout",
@@ -132,7 +137,8 @@
             "{{ env "USER_SERVICE_URL" }}"
           ]
         }
-      ]
+      ],
+      "output_encoding": "no-op"
     },
     {
       "endpoint": "/api/v1/user-service/users/.well-known/jwks.json",
@@ -144,7 +150,8 @@
             "{{ env "USER_SERVICE_URL" }}"
           ]
         }
-      ]
+      ],
+      "output_encoding": "no-op"
     },
     {
       "endpoint": "/api/v1/user-service/dev/ping",
@@ -156,7 +163,8 @@
             "{{ env "USER_SERVICE_URL" }}"
           ]
         }
-      ]
+      ],
+      "output_encoding": "no-op"
     },
     {
       "endpoint": "/api/v1/user-service/users/check-code",
@@ -164,7 +172,8 @@
       "input_headers": [
         "Authorization",
         "Cookie",
-        "X-User-Id"
+        "X-User-Id",
+        "Content-Type"
       ],
       "output_headers": [
         "Set-Cookie"
@@ -206,7 +215,8 @@
             "{{ env "USER_SERVICE_URL" }}"
           ]
         }
-      ]
+      ],
+      "output_encoding": "no-op"
     },
     {
       "endpoint": "/api/v1/user-service/users/resend-otp",
@@ -253,7 +263,8 @@
             "{{ env "USER_SERVICE_URL" }}"
           ]
         }
-      ]
+      ],
+      "output_encoding": "no-op"
     },
     {
       "endpoint": "/api/v1/user-service/users/me",
@@ -300,7 +311,8 @@
             "{{ env "USER_SERVICE_URL" }}"
           ]
         }
-      ]
+      ],
+      "output_encoding": "no-op"
     },
     {
       "endpoint": "/api/v1/user-service/users/me",
@@ -308,7 +320,8 @@
       "input_headers": [
         "Authorization",
         "Cookie",
-        "X-User-Id"
+        "X-User-Id",
+        "Content-Type"
       ],
       "extra_config": {
         "auth/validator": {
@@ -347,7 +360,8 @@
             "{{ env "USER_SERVICE_URL" }}"
           ]
         }
-      ]
+      ],
+      "output_encoding": "no-op"
     },
     {
       "endpoint": "/api/v1/user-service/users/",
@@ -394,7 +408,8 @@
             "{{ env "USER_SERVICE_URL" }}"
           ]
         }
-      ]
+      ],
+      "output_encoding": "no-op"
     },
     {
       "endpoint": "/api/v1/user-service/users/{user_id}",
@@ -441,7 +456,222 @@
             "{{ env "USER_SERVICE_URL" }}"
           ]
         }
+      ],
+      "output_encoding": "no-op"
+    },
+    {
+      "endpoint": "/api/v1/notification-service/dev/ping",
+      "method": "GET",
+      "backend": [
+        {
+          "url_pattern": "/api/v1/dev/ping",
+          "host": [
+            "{{ env "NOTIFICATION_SERVICE_URL" }}"
+          ]
+        }
+      ],
+      "output_encoding": "no-op"
+    },
+    {
+      "endpoint": "/api/v1/notification-service/notifications/settings",
+      "method": "GET",
+      "input_headers": [
+        "Authorization",
+        "Cookie",
+        "X-User-Id"
+      ],
+      "extra_config": {
+        "auth/validator": {
+          "alg": "RS256",
+          "jwk_url": "{{ env "KRAKEND_JWKS_URL" }}",
+          "cache": true,
+          "disable_jwk_security": true,
+          "cookie_key": "access_token",
+          "propagate_claims": [
+            [
+              "sub",
+              "X-User-Id"
+            ]
+          ]
+        },
+        "modifier/lua-endpoint": {
+          "sources": [
+            "/etc/krakend/blacklist_check.lua"
+          ],
+          "pre": "check_blacklist()",
+          "allow_open_libs": true
+        },
+        "qos/ratelimit/router": {
+          "max_rate": 120,
+          "capacity": 120,
+          "client_max_rate": 60,
+          "client_capacity": 60,
+          "every": "1m",
+          "strategy": "ip"
+        }
+      },
+      "backend": [
+        {
+          "url_pattern": "/api/v1/notifications/settings",
+          "host": [
+            "{{ env "NOTIFICATION_SERVICE_URL" }}"
+          ]
+        }
+      ],
+      "output_encoding": "no-op"
+    },
+    {
+      "endpoint": "/api/v1/notification-service/notifications/settings",
+      "method": "PATCH",
+      "input_headers": [
+        "Authorization",
+        "Cookie",
+        "X-User-Id"
+      ],
+      "extra_config": {
+        "auth/validator": {
+          "alg": "RS256",
+          "jwk_url": "{{ env "KRAKEND_JWKS_URL" }}",
+          "cache": true,
+          "disable_jwk_security": true,
+          "cookie_key": "access_token",
+          "propagate_claims": [
+            [
+              "sub",
+              "X-User-Id"
+            ]
+          ]
+        },
+        "modifier/lua-endpoint": {
+          "sources": [
+            "/etc/krakend/blacklist_check.lua"
+          ],
+          "pre": "check_blacklist()",
+          "allow_open_libs": true
+        },
+        "qos/ratelimit/router": {
+          "max_rate": 60,
+          "capacity": 60,
+          "client_max_rate": 20,
+          "client_capacity": 20,
+          "every": "1m",
+          "strategy": "ip"
+        }
+      },
+      "backend": [
+        {
+          "url_pattern": "/api/v1/notifications/settings",
+          "host": [
+            "{{ env "NOTIFICATION_SERVICE_URL" }}"
+          ]
+        }
+      ],
+      "output_encoding": "no-op"
+    },
+    {
+      "endpoint": "/api/v1/notification-service/notifications/telegram/link",
+      "method": "POST",
+      "input_headers": [
+        "Authorization",
+        "Cookie",
+        "X-User-Id"
+      ],
+      "extra_config": {
+        "auth/validator": {
+          "alg": "RS256",
+          "jwk_url": "{{ env "KRAKEND_JWKS_URL" }}",
+          "cache": true,
+          "disable_jwk_security": true,
+          "cookie_key": "access_token",
+          "propagate_claims": [
+            [
+              "sub",
+              "X-User-Id"
+            ]
+          ]
+        },
+        "modifier/lua-endpoint": {
+          "sources": [
+            "/etc/krakend/blacklist_check.lua"
+          ],
+          "pre": "check_blacklist()",
+          "allow_open_libs": true
+        },
+        "qos/ratelimit/router": {
+          "max_rate": 20,
+          "capacity": 20,
+          "client_max_rate": 5,
+          "client_capacity": 5,
+          "every": "1m",
+          "strategy": "ip"
+        }
+      },
+      "backend": [
+        {
+          "url_pattern": "/api/v1/notifications/telegram/link",
+          "host": [
+            "{{ env "NOTIFICATION_SERVICE_URL" }}"
+          ]
+        }
+      ],
+      "output_encoding": "no-op"
+    },
+    {
+      "endpoint": "/api/v1/notification-service/notifications",
+      "method": "GET",
+      "input_headers": [
+        "Authorization",
+        "Cookie",
+        "X-User-Id"
+      ],
+      "extra_config": {
+        "auth/validator": {
+          "alg": "RS256",
+          "jwk_url": "{{ env "KRAKEND_JWKS_URL" }}",
+          "cache": true,
+          "disable_jwk_security": true,
+          "cookie_key": "access_token",
+          "propagate_claims": [
+            [
+              "sub",
+              "X-User-Id"
+            ]
+          ]
+        },
+        "modifier/lua-endpoint": {
+          "sources": [
+            "/etc/krakend/blacklist_check.lua"
+          ],
+          "pre": "check_blacklist()",
+          "allow_open_libs": true
+        },
+        "qos/ratelimit/router": {
+          "max_rate": 120,
+          "capacity": 120,
+          "client_max_rate": 60,
+          "client_capacity": 60,
+          "every": "1m",
+          "strategy": "ip"
+        }
+      },
+      "backend": [
+        {
+          "url_pattern": "/api/v1/notifications",
+          "host": [
+            "{{ env "NOTIFICATION_SERVICE_URL" }}"
+          ]
+        }
+      ],
+      "output_encoding": "no-op",
+      "input_query_strings": [
+        "limit",
+        "offset"
       ]
     }
-  ]
+  ],
+  "extra_config": {
+    "router": {
+      "auto_options": true
+    }
+  }
 }

@@ -26,7 +26,8 @@
 
 ### Уведомления
 
-Доставка уведомлений пользователю: бронь, успешная оплата и т. д.
+Доставка уведомлений пользователю: подтверждение почты, OTP-коды (и в будущем — бронь, успешная оплата и т. д.).
+Реализовано в `backend-services/notification-service` (Go): email и Telegram, inbox-паттерн, лог отправок в БД.
 
 ### Оплата
 
@@ -58,6 +59,7 @@
 
 ```bash
 cp backend-services/user-service/.env.example backend-services/user-service/.env
+cp backend-services/notification-service/.env.example backend-services/notification-service/.env
 cp platform/.env.example platform/.env
 ```
 
@@ -66,7 +68,8 @@ cp platform/.env.example platform/.env
 Основные параметры:
 
 - `backend-services/user-service/.env` — PostgreSQL, RabbitMQ, Redis, JWT, порт приложения и TTL подтверждения email;
-- `platform/.env` — RabbitMQ, порты KrakenD, адреса user-service и JWKS для шлюза.
+- `backend-services/notification-service/.env` — PostgreSQL, RabbitMQ, SMTP (логин/пароль приложения почты), Telegram-бот, ссылка подтверждения почты;
+- `platform/.env` — RabbitMQ, порты KrakenD, адреса user-service, notification-service и JWKS для шлюза.
 
 При необходимости поменяй порты и dev-пароли в скопированных `.env` под своё окружение.
 
@@ -105,11 +108,13 @@ just up
 
 Будут подняты:
 
-- PostgreSQL;
+- PostgreSQL для user-service (порт 5432 на хосте);
+- PostgreSQL для notification-service (только внутри docker-сети);
 - RabbitMQ;
 - Redis;
 - KrakenD API Gateway;
-- user-service.
+- user-service;
+- notification-service.
 
 Проверить состояние контейнеров:
 
@@ -130,10 +135,16 @@ docker compose ps
 Публичные API-ручки доступны через KrakenD с префиксом сервиса, например:
 
 ```text
-POST http://127.0.0.1:8080/api/v1/user-service/users/register
-POST http://127.0.0.1:8080/api/v1/user-service/users/login
-GET  http://127.0.0.1:8080/api/v1/user-service/users/me
+POST   http://127.0.0.1:8080/api/v1/user-service/users/register
+POST   http://127.0.0.1:8080/api/v1/user-service/users/login
+GET    http://127.0.0.1:8080/api/v1/user-service/users/me
+GET    http://127.0.0.1:8080/api/v1/notification-service/notifications/settings
+PATCH  http://127.0.0.1:8080/api/v1/notification-service/notifications/settings
+POST   http://127.0.0.1:8080/api/v1/notification-service/notifications/telegram/link
+GET    http://127.0.0.1:8080/api/v1/notification-service/notifications
 ```
+
+Подробнее о notification-service — в `backend-services/notification-service/README.md`.
 
 ### Остановка
 
@@ -177,6 +188,13 @@ uv run pytest tests/
 ```
 
 По умолчанию отчёт coverage выводится в консоль; миграции исключены из расчёта в `pyproject.toml`.
+
+Тесты notification-service (Go) вынесены в отдельный модуль `backend-services/notification-service/tests`:
+
+```bash
+cd backend-services/notification-service/tests
+go test ./...
+```
 
 ## Дополнительно
 

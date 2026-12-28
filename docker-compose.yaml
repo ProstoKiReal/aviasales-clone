@@ -1,6 +1,8 @@
 include:
   - path: backend-services/user-service/docker-compose.yml
     env_file: backend-services/user-service/.env
+  - path: backend-services/notification-service/docker-compose.yaml
+    env_file: backend-services/notification-service/.env
   - path: platform/docker-compose.yaml
     env_file: platform/.env
 

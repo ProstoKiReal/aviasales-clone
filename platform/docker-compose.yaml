@@ -24,6 +24,7 @@ services:
     environment:
       - FC_ENABLE=1
       - USER_SERVICE_URL=${USER_SERVICE_URL}
+      - NOTIFICATION_SERVICE_URL=${NOTIFICATION_SERVICE_URL}
       - KRAKEND_JWKS_URL=${KRAKEND_JWKS_URL}
     command: ["run", "-c", "/etc/krakend/krakend.tmpl"]
     volumes:
