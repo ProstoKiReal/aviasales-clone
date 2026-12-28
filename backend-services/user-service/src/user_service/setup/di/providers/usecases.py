@@ -1,0 +1,184 @@
+from dishka import Provider, Scope, provide
+
+from user_service.application.ports.cache import TokenBlacklistRepository
+from user_service.application.ports.database import TXManager
+from user_service.application.ports.database.repositories import UserRepository
+from user_service.application.ports.events import EventPublisher
+from user_service.application.utils.jwt_utils import JWTUtils
+from user_service.application.utils.otp_utils import OTPUtils
+from user_service.setup.config import Config
+from user_service.application.usecases.users.commands.login import LoginUseCase
+from user_service.application.usecases.users.commands.logout import LogoutUseCase
+from user_service.application.usecases.users.commands.register import RegisterUseCase
+from user_service.application.usecases.users.commands.resend_otp import (
+    ResendOtpUseCase,
+)
+from user_service.application.usecases.users.commands.update_user import (
+    UpdateUserUseCase,
+)
+from user_service.application.usecases.users.commands.verify_email import (
+    VerifyEmailUseCase,
+)
+from user_service.application.usecases.users.queries.check_code import (
+    CheckCodeUseCase,
+)
+from user_service.application.usecases.users.queries.check_token_blacklist import (
+    CheckTokenBlacklistUseCase,
+)
+from user_service.application.usecases.users.queries.get_all_users import (
+    GetAllUsersUseCase,
+)
+from user_service.application.usecases.users.queries.get_me import GetMeUseCase
+from user_service.application.usecases.users.queries.get_user import GetUserUseCase
+from user_service.application.usecases.users.queries.get_user_by_id import (
+    GetUserByIdUseCase,
+)
+from user_service.application.usecases.users.queries.refresh_token import (
+    RefreshTokenUseCase,
+)
+from user_service.application.usecases.users.queries.verify_token import (
+    VerifyTokenUseCase,
+)
+
+
+class UseCaseProvider(Provider):
+    scope = Scope.REQUEST
+
+    @provide
+    def get_register_use_case(
+        self,
+        tx_manager: TXManager,
+        user_repository: UserRepository,
+        publisher: EventPublisher,
+        jwt_utils: JWTUtils,
+    ) -> RegisterUseCase:
+        return RegisterUseCase(
+            tx_manager,
+            user_repository,
+            publisher,
+            jwt_utils,
+        )
+
+    @provide
+    def get_verify_email_use_case(
+        self,
+        tx_manager: TXManager,
+        user_repository: UserRepository,
+        config: Config,
+    ) -> VerifyEmailUseCase:
+        return VerifyEmailUseCase(
+            tx_manager,
+            user_repository,
+            config,
+        )
+
+    @provide
+    def get_check_code_use_case(
+        self,
+        user_repository: UserRepository,
+        jwt_utils: JWTUtils,
+        otp_utils: OTPUtils,
+    ) -> CheckCodeUseCase:
+        return CheckCodeUseCase(user_repository, jwt_utils, otp_utils)
+
+    @provide
+    def get_resend_otp_use_case(
+        self,
+        tx_manager: TXManager,
+        user_repository: UserRepository,
+        publisher: EventPublisher,
+        otp_utils: OTPUtils,
+    ) -> ResendOtpUseCase:
+        return ResendOtpUseCase(
+            tx_manager,
+            user_repository,
+            publisher,
+            otp_utils,
+        )
+
+    @provide
+    def get_login_use_case(
+        self,
+        tx_manager: TXManager,
+        user_repository: UserRepository,
+        publisher: EventPublisher,
+        jwt_utils: JWTUtils,
+        otp_utils: OTPUtils,
+    ) -> LoginUseCase:
+        return LoginUseCase(
+            tx_manager,
+            user_repository,
+            publisher,
+            jwt_utils,
+            otp_utils,
+        )
+
+    @provide
+    def get_update_user_use_case(
+        self,
+        tx_manager: TXManager,
+        user_repository: UserRepository,
+        jwt_utils: JWTUtils,
+    ) -> UpdateUserUseCase:
+        return UpdateUserUseCase(tx_manager, user_repository, jwt_utils)
+
+    @provide
+    def get_me_use_case(self) -> GetMeUseCase:
+        return GetMeUseCase()
+
+    @provide
+    def get_get_user_use_case(
+        self,
+        user_repository: UserRepository,
+    ) -> GetUserUseCase:
+        return GetUserUseCase(user_repository)
+
+    @provide
+    def get_get_user_by_id_use_case(
+        self,
+        user_repository: UserRepository,
+    ) -> GetUserByIdUseCase:
+        return GetUserByIdUseCase(user_repository)
+
+    @provide
+    def get_get_all_users_use_case(
+        self,
+        user_repository: UserRepository,
+    ) -> GetAllUsersUseCase:
+        return GetAllUsersUseCase(user_repository)
+
+    @provide
+    def get_refresh_token_use_case(
+        self,
+        user_repository: UserRepository,
+        jwt_utils: JWTUtils,
+        token_blacklist_repository: TokenBlacklistRepository,
+    ) -> RefreshTokenUseCase:
+        return RefreshTokenUseCase(
+            user_repository,
+            jwt_utils,
+            token_blacklist_repository,
+        )
+
+    @provide
+    def get_logout_use_case(
+        self,
+        jwt_utils: JWTUtils,
+        token_blacklist_repository: TokenBlacklistRepository,
+    ) -> LogoutUseCase:
+        return LogoutUseCase(jwt_utils, token_blacklist_repository)
+
+    @provide
+    def get_check_token_blacklist_use_case(
+        self,
+        token_blacklist_repository: TokenBlacklistRepository,
+    ) -> CheckTokenBlacklistUseCase:
+        return CheckTokenBlacklistUseCase(token_blacklist_repository)
+
+    @provide
+    def get_verify_token_use_case(
+        self,
+        user_repository: UserRepository,
+        jwt_utils: JWTUtils,
+    ) -> VerifyTokenUseCase:
+        return VerifyTokenUseCase(user_repository, jwt_utils)

@@ -1,0 +1,2 @@
+class BaseProfileDomainError(Exception):
+    pass

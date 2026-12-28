@@ -1,0 +1,13 @@
+.git
+.gitignore
+.idea
+.env
+.env.*
+**/.venv
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/tests
+backend-services/user-service/src/certs

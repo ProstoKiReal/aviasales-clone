@@ -1,0 +1,10 @@
+include:
+  - path: backend-services/user-service/docker-compose.yml
+    env_file: backend-services/user-service/.env
+  - path: platform/docker-compose.yaml
+    env_file: platform/.env
+
+networks:
+  app_net:
+    name: aviasales-net
+    driver: bridge
