@@ -107,3 +107,25 @@ async def test_verify_email_rejects_already_verified_user():
         await usecase(user.token)
 
     repository.update.assert_not_awaited()
+
+
+async def test_verify_email_raises_when_update_returns_none():
+    now = datetime.now(UTC)
+    user = User(
+        username="testuser",
+        email="test@example.com",
+        password_hash="hash",
+        created_at=now,
+        updated_at=now,
+    )
+    repository = _make_repository(user)
+    repository.update.side_effect = None
+    repository.update.return_value = None
+    usecase = VerifyEmailUseCase(
+        AsyncMock(spec=TXManager),
+        repository,
+        _make_config(),
+    )
+
+    with pytest.raises(UserNotFoundError):
+        await usecase(user.token)

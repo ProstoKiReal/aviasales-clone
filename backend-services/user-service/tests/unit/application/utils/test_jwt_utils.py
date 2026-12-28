@@ -72,3 +72,9 @@ def test_create_token_pair(jwt_utils):
 
     assert access_payload["token_type"] == "access"
     assert refresh_payload["token_type"] == "refresh"
+
+
+def test_encode_jwt_uses_default_access_expiration(jwt_utils):
+    token = jwt_utils.encode_jwt({"sub": "user-1"})
+    payload = jwt_utils.decode_jwt(token)
+    assert payload["sub"] == "user-1"

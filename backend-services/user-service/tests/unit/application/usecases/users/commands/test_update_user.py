@@ -138,3 +138,37 @@ async def test_update_user_updates_username_only(jwt_utils):
     assert updated.username == "newname"
     assert updated.email == user.email
     assert updated.password_hash == user.password_hash
+
+
+async def test_update_user_raises_when_update_returns_none(jwt_utils):
+    user = _make_user()
+    repository = _make_repository(user)
+    repository.update.side_effect = None
+    repository.update.return_value = None
+    usecase = UpdateUserUseCase(
+        AsyncMock(spec=TXManager),
+        repository,
+        jwt_utils,
+    )
+
+    with pytest.raises(UserNotFoundError):
+        await usecase(user.id, UpdateUserCommand(username="new"), user)
+
+
+async def test_update_user_keeps_same_email(jwt_utils):
+    user = _make_user()
+    repository = _make_repository(user)
+    usecase = UpdateUserUseCase(
+        AsyncMock(spec=TXManager),
+        repository,
+        jwt_utils,
+    )
+
+    updated = await usecase(
+        user.id,
+        UpdateUserCommand(email=user.email),
+        user,
+    )
+
+    assert updated.email == user.email
+    assert updated.email_verified is True
