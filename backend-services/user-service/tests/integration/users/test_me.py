@@ -85,6 +85,7 @@ async def test_me_returns_current_user(
         "username": user.username,
         "email": user.email,
         "role": UserRole.USER.value,
+        "email_verified": True,
     }
 
 

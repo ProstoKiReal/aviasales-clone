@@ -52,6 +52,7 @@ class UserResponse(UserEmail):
     id: uuid.UUID = Field(...)
     username: str = Field(..., max_length=30)
     role: UserRole = Field(...)
+    email_verified: bool = Field(...)
 
 
 class OTPCode(BaseModel):

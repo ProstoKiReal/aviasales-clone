@@ -81,6 +81,7 @@ async def test_get_user_by_id_returns_user_for_admin(
         "username": regular_user.username,
         "email": regular_user.email,
         "role": UserRole.USER.value,
+        "email_verified": True,
     }
 
 

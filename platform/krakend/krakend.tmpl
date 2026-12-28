@@ -52,6 +52,54 @@
       "output_encoding": "no-op"
     },
     {
+      "endpoint": "/api/v1/user-service/users/resend-verification",
+      "method": "POST",
+      "input_headers": [
+        "Authorization",
+        "Cookie",
+        "X-User-Id"
+      ],
+      "extra_config": {
+        "auth/validator": {
+          "alg": "RS256",
+          "jwk_url": "{{ env "KRAKEND_JWKS_URL" }}",
+          "cache": true,
+          "disable_jwk_security": true,
+          "cookie_key": "access_token",
+          "propagate_claims": [
+            [
+              "sub",
+              "X-User-Id"
+            ]
+          ]
+        },
+        "modifier/lua-endpoint": {
+          "sources": [
+            "/etc/krakend/blacklist_check.lua"
+          ],
+          "pre": "check_blacklist()",
+          "allow_open_libs": true
+        },
+        "qos/ratelimit/router": {
+          "max_rate": 20,
+          "capacity": 20,
+          "client_max_rate": 5,
+          "client_capacity": 5,
+          "every": "1m",
+          "strategy": "ip"
+        }
+      },
+      "backend": [
+        {
+          "url_pattern": "/api/v1/users/resend-verification",
+          "host": [
+            "{{ env "USER_SERVICE_URL" }}"
+          ]
+        }
+      ],
+      "output_encoding": "no-op"
+    },
+    {
       "endpoint": "/api/v1/user-service/users/login",
       "method": "POST",
       "input_headers": [

@@ -5,6 +5,7 @@ include:
     env_file: backend-services/notification-service/.env
   - path: platform/docker-compose.yaml
     env_file: platform/.env
+  - path: frontend/docker-compose.yaml
 
 networks:
   app_net:

@@ -27,7 +27,7 @@ class VerifyEmailUseCase:
         if user is None or user.email_verified:
             raise UserNotFoundError()
 
-        expires_at = user.created_at + timedelta(
+        expires_at = user.token_issued_at + timedelta(
             minutes=self.config.email.TOKEN_TTL_MINUTES,
         )
         if expires_at < datetime.now(UTC):

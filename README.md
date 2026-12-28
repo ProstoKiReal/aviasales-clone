@@ -8,6 +8,11 @@
 
 Инфраструктура, развёртывание проекта: Docker, KrakenD, RabbitMQ, Redis, PostgreSQL.
 
+### Frontend
+
+Личный кабинет и администрирование пользователей: Vue 3, TypeScript, Vite, Nuxt UI.
+Реализован в `frontend/`, подробности — в [`frontend/README.md`](frontend/README.md).
+
 ### Пользователь
 
 Аккаунт и профиль пользователя. Реализован в `backend-services/user-service`.
@@ -114,7 +119,8 @@ just up
 - Redis;
 - KrakenD API Gateway;
 - user-service;
-- notification-service.
+- notification-service;
+- frontend (Nginx: SPA и прокси `/api` на KrakenD).
 
 Проверить состояние контейнеров:
 
@@ -124,6 +130,7 @@ docker compose ps
 
 ### Адреса
 
+- Frontend (AeroTrip): `http://127.0.0.1:3000`
 - KrakenD gateway: `http://127.0.0.1:8080`
 - Проверка gateway:
   ```bash
@@ -137,6 +144,7 @@ docker compose ps
 ```text
 POST   http://127.0.0.1:8080/api/v1/user-service/users/register
 POST   http://127.0.0.1:8080/api/v1/user-service/users/login
+POST   http://127.0.0.1:8080/api/v1/user-service/users/resend-verification
 GET    http://127.0.0.1:8080/api/v1/user-service/users/me
 GET    http://127.0.0.1:8080/api/v1/notification-service/notifications/settings
 PATCH  http://127.0.0.1:8080/api/v1/notification-service/notifications/settings
@@ -200,3 +208,4 @@ go test ./...
 
 - [Задачи](TASKS.md)
 - [Поток GIT разработки](GIT_FLOW.md)
+- [Frontend](frontend/README.md)

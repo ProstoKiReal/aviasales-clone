@@ -10,6 +10,9 @@ from user_service.application.usecases.users.commands.register import RegisterUs
 from user_service.application.usecases.users.commands.resend_otp import (
     ResendOtpUseCase,
 )
+from user_service.application.usecases.users.commands.resend_verification_email import (
+    ResendVerificationEmailUseCase,
+)
 from user_service.application.usecases.users.commands.update_user import (
     UpdateUserUseCase,
 )
@@ -43,6 +46,7 @@ from user_service.presentation.http.v1.errors import (
     REFRESH_TOKEN_ERROR_MAP,
     REGISTER_ERROR_MAP,
     RESEND_OTP_ERROR_MAP,
+    RESEND_VERIFICATION_ERROR_MAP,
     UPDATE_USER_ERROR_MAP,
     VERIFY_EMAIL_ERROR_MAP,
 )
@@ -142,6 +146,18 @@ async def resend_otp(
     current_user: FromDishka[OtpPendingUser],
 ):
     return await usecase(current_user.user)
+
+
+@router.post(
+    "/resend-verification",
+    status_code=status.HTTP_200_OK,
+    error_map=RESEND_VERIFICATION_ERROR_MAP,
+)
+async def resend_verification_email(
+    usecase: FromDishka[ResendVerificationEmailUseCase],
+    current_user: FromDishka[User],
+):
+    return await usecase(current_user)
 
 
 @router.post(

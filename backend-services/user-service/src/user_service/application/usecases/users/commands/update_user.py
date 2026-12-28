@@ -1,5 +1,6 @@
 import uuid
 from dataclasses import replace
+from datetime import UTC, datetime
 
 from user_service.application.permissions import ensure_user_access
 from user_service.application.ports.database import TXManager
@@ -56,13 +57,14 @@ class UpdateUserUseCase:
         user: User,
         command: UpdateUserCommand,
     ) -> User:
-        changes: dict[str, str | bool | uuid.UUID] = {}
+        changes: dict[str, str | bool | uuid.UUID | datetime] = {}
         if command.username is not None:
             changes["username"] = command.username
         if command.email is not None and command.email != user.email:
             changes["email"] = command.email
             changes["email_verified"] = False
             changes["token"] = uuid.uuid4()
+            changes["token_issued_at"] = datetime.now(UTC)
         elif command.email is not None:
             changes["email"] = command.email
         if command.password is not None:

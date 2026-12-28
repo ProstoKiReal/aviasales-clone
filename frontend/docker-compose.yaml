@@ -1,0 +1,13 @@
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: aviasales/frontend:dev
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:3000:80'
+    depends_on:
+      - krakend
+    networks:
+      - app_net

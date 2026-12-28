@@ -25,6 +25,11 @@ class EmailVerificationTokenExpiredError(UserError):
         super().__init__("Email verification token expired")
 
 
+class EmailAlreadyVerifiedError(UserError):
+    def __init__(self):
+        super().__init__("Email is already verified")
+
+
 class UsersNotFoundError(UserError):
     def __init__(self):
         super().__init__("Not a single user was found")
