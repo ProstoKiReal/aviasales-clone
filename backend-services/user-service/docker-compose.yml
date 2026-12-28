@@ -35,8 +35,6 @@ services:
       - jwt-private.pem
       - jwt-public.pem
     command: sh -c "alembic upgrade head && exec uvicorn user_service.run:make_app --factory --host ${APP_HOST} --port ${APP_PORT} --reload"
-    ports:
-      - "${APP_PORT}:${APP_PORT}"
     volumes:
       - ../../backend-services/user-service/src/user_service:/app/src/user_service
       - ../../backend-services/user-service/alembic.ini:/app/alembic.ini:ro
