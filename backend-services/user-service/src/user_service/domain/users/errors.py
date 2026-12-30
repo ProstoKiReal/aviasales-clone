@@ -6,7 +6,7 @@ class BaseUserDomainError(BaseDomainError):
 
 
 class UserWeakPasswordError(BaseUserDomainError):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(
             "Password is too weak. Use number, digits, special characters. "
             "Len mast be more then 8 or equal.",
@@ -14,7 +14,7 @@ class UserWeakPasswordError(BaseUserDomainError):
 
 
 class AdminWeakPasswordError(BaseUserDomainError):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(
             "Password is too weak. Use number, digits, special characters. "
             "Len mast be more then 12 or equal.",
@@ -22,5 +22,5 @@ class AdminWeakPasswordError(BaseUserDomainError):
 
 
 class EmailAlreadyExistsError(BaseUserDomainError):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__("Email already exists.")

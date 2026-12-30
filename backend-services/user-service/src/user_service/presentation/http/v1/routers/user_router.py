@@ -4,6 +4,7 @@ from dishka.integrations.fastapi import FromDishka
 from fastapi import Request, Response, status
 from fastapi_error_map import ErrorAwareRouter
 
+from user_service.application.ports.security import TokenService
 from user_service.application.usecases.users.commands.login import LoginUseCase
 from user_service.application.usecases.users.commands.logout import LogoutUseCase
 from user_service.application.usecases.users.commands.register import RegisterUseCase
@@ -19,6 +20,7 @@ from user_service.application.usecases.users.commands.update_user import (
 from user_service.application.usecases.users.commands.verify_email import (
     VerifyEmailUseCase,
 )
+from user_service.application.usecases.users.dtos import OtpPendingUser
 from user_service.application.usecases.users.queries.check_code import (
     CheckCodeUseCase,
 )
@@ -33,8 +35,7 @@ from user_service.application.usecases.users.queries.get_user import GetUserUseC
 from user_service.application.usecases.users.queries.refresh_token import (
     RefreshTokenUseCase,
 )
-from user_service.application.usecases.users.dtos import OtpPendingUser
-from user_service.application.utils.jwt_utils import JWTUtils
+from user_service.config import Config
 from user_service.domain.users.entities import User
 from user_service.presentation.http.routing import ErrorAwareDishkaRoute
 from user_service.presentation.http.v1.errors import (
@@ -70,14 +71,13 @@ from user_service.presentation.http.v1.mappers import (
 from user_service.presentation.http.v1.schemas import (
     AccessToken,
     OTPCode,
+    TokenBlacklistCheck,
     UserCreate,
     UserLogin,
     UserResponse,
-    TokenBlacklistCheck,
     UserUpdate,
     VerifyEmailRequest,
 )
-from user_service.setup.config import Config
 
 router = ErrorAwareRouter(
     prefix="/users",
@@ -95,7 +95,7 @@ router = ErrorAwareRouter(
 async def register(
     user_data: UserCreate,
     usecase: FromDishka[RegisterUseCase],
-):
+) -> UserResponse:
     command = to_register_command(user_data)
     user = await usecase(command)
     return to_user_response(user)
@@ -109,7 +109,7 @@ async def register(
 async def verify_email(
     payload: VerifyEmailRequest,
     usecase: FromDishka[VerifyEmailUseCase],
-):
+) -> bool:
     return await usecase(payload.token)
 
 
@@ -124,7 +124,7 @@ async def check_code(
     config: FromDishka[Config],
     usecase: FromDishka[CheckCodeUseCase],
     current_user: FromDishka[OtpPendingUser],
-):
+) -> dict[str, str]:
     command = to_check_code_command(code)
     tokens = await usecase(current_user.user, command)
     set_token_cookies(
@@ -144,7 +144,7 @@ async def check_code(
 async def resend_otp(
     usecase: FromDishka[ResendOtpUseCase],
     current_user: FromDishka[OtpPendingUser],
-):
+) -> bool:
     return await usecase(current_user.user)
 
 
@@ -156,7 +156,7 @@ async def resend_otp(
 async def resend_verification_email(
     usecase: FromDishka[ResendVerificationEmailUseCase],
     current_user: FromDishka[User],
-):
+) -> bool:
     return await usecase(current_user)
 
 
@@ -171,7 +171,7 @@ async def login(
     user_data: UserLogin,
     usecase: FromDishka[LoginUseCase],
     config: FromDishka[Config],
-):
+) -> AccessToken:
     command = to_login_command(user_data)
     access_token = await usecase(command)
     set_cookie(
@@ -193,7 +193,7 @@ async def login(
 async def get_profile(
     usecase: FromDishka[GetMeUseCase],
     current_user: FromDishka[User],
-):
+) -> UserResponse:
     user = await usecase(current_user.id, current_user)
     return to_user_response(user)
 
@@ -208,7 +208,7 @@ async def refresh_token(
     response: Response,
     config: FromDishka[Config],
     usecase: FromDishka[RefreshTokenUseCase],
-):
+) -> None:
     command = to_refresh_token_command(request.cookies.get("refresh_token"))
     new_tokens = await usecase(command)
     set_token_cookies(
@@ -229,7 +229,7 @@ async def update_profile(
     user_data: UserUpdate,
     usecase: FromDishka[UpdateUserUseCase],
     current_user: FromDishka[User],
-):
+) -> UserResponse:
     command = to_update_user_command(user_data)
     updated_user = await usecase(
         current_user.id,
@@ -248,16 +248,16 @@ async def update_profile(
 async def get_all_users(
     usecase: FromDishka[GetAllUsersUseCase],
     current_user: FromDishka[User],
-):
+) -> list[UserResponse]:
     users = await usecase(current_user)
     return to_user_responses(users)
 
 
 @router.get("/.well-known/jwks.json", status_code=status.HTTP_200_OK)
 async def get_jwks(
-    jwt_utils: FromDishka[JWTUtils],
-):
-    return jwt_utils.get_jwks()
+    token_service: FromDishka[TokenService],
+) -> dict[str, object]:
+    return token_service.get_jwks()
 
 
 @router.post(
@@ -267,7 +267,7 @@ async def get_jwks(
 async def internal_blacklist_check(
     payload: TokenBlacklistCheck,
     usecase: FromDishka[CheckTokenBlacklistUseCase],
-):
+) -> dict[str, bool]:
     return {"blacklisted": await usecase(payload.token)}
 
 
@@ -281,7 +281,7 @@ async def get_user_by_id(
     user_id: uuid.UUID,
     usecase: FromDishka[GetUserUseCase],
     current_user: FromDishka[User],
-):
+) -> UserResponse:
     found_user = await usecase(user_id, current_user)
     return to_user_response(found_user)
 
@@ -291,7 +291,7 @@ async def logout(
     request: Request,
     response: Response,
     usecase: FromDishka[LogoutUseCase],
-):
+) -> dict[str, str]:
     command = to_logout_command(request)
     await usecase(command)
     delete_cookies(response)

@@ -5,14 +5,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from user_service.application.ports.database.repositories import UserRepository
 from user_service.domain.users.entities import User
-from user_service.infrastructure.database.models.user import UserModel
+from user_service.infrastructure.database.models.user import UserModel, users_table
 
 
 class AlchemyUserRepository(UserRepository):
     def __init__(
         self,
         session: AsyncSession,
-    ):
+    ) -> None:
         self.session = session
 
     async def create(self, user_data: User) -> User:
@@ -22,7 +22,7 @@ class AlchemyUserRepository(UserRepository):
         return user_data
 
     async def get(self, user_id: uuid.UUID) -> User | None:
-        query = select(UserModel).where(UserModel.id == user_id)
+        query = select(UserModel).where(users_table.c.id == user_id)
         res = await self.session.execute(query)
         return self._to_domain(res.scalar_one_or_none())
 
@@ -59,7 +59,7 @@ class AlchemyUserRepository(UserRepository):
         return self._to_domain(model)
 
     async def get_user_by_email(self, email: str) -> User | None:
-        query = select(UserModel).where(UserModel.email == email)
+        query = select(UserModel).where(users_table.c.email == email)
         res = await self.session.execute(query)
         return self._to_domain(res.scalar_one_or_none())
 
@@ -67,7 +67,7 @@ class AlchemyUserRepository(UserRepository):
         self,
         token: uuid.UUID,
     ) -> User | None:
-        query = select(UserModel).where(UserModel.token == token)
+        query = select(UserModel).where(users_table.c.token == token)
         res = await self.session.execute(query)
         return self._to_domain(res.scalar_one_or_none())
 
@@ -77,14 +77,12 @@ class AlchemyUserRepository(UserRepository):
         otp_secret: str | None,
     ) -> None:
         query = (
-            update(UserModel)
-            .where(UserModel.id == user_data.id)
-            .values(otp_secret=otp_secret)
+            update(UserModel).where(users_table.c.id == user_data.id).values(otp_secret=otp_secret)
         )
         await self.session.execute(query)
 
     async def get_otp_secret(self, user_id: uuid.UUID) -> str | None:
-        query = select(UserModel.otp_secret).where(UserModel.id == user_id)
+        query = select(users_table.c.otp_secret).where(users_table.c.id == user_id)
         res = await self.session.execute(query)
         return res.scalar_one_or_none()
 

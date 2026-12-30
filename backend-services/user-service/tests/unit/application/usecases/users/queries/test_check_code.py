@@ -1,4 +1,3 @@
-from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
@@ -9,14 +8,14 @@ from user_service.application.usecases.users.errors import InvalidOtpCodeError
 from user_service.application.usecases.users.queries.check_code import (
     CheckCodeUseCase,
 )
-from user_service.application.utils.otp_utils import OTPUtils
 from user_service.domain.users.entities import User
+from user_service.infrastructure.security import PyotpOtpService
 
 
 async def test_check_code_returns_token_pair(jwt_utils):
-    otp_utils = OTPUtils(SimpleNamespace(otp=SimpleNamespace(TTL=300)))
-    secret = otp_utils.generate_otp_secret()
-    code = otp_utils.generate_otp_code(secret)
+    otp_utils = PyotpOtpService(ttl_seconds=300)
+    secret = otp_utils.generate_secret()
+    code = otp_utils.generate_code(secret)
     repository = AsyncMock(spec=UserRepository)
     repository.get_otp_secret.return_value = secret
     usecase = CheckCodeUseCase(repository, jwt_utils, otp_utils)
@@ -33,9 +32,9 @@ async def test_check_code_returns_token_pair(jwt_utils):
 
 
 async def test_check_code_rejects_invalid_otp(jwt_utils):
-    otp_utils = OTPUtils(SimpleNamespace(otp=SimpleNamespace(TTL=300)))
+    otp_utils = PyotpOtpService(ttl_seconds=300)
     repository = AsyncMock(spec=UserRepository)
-    repository.get_otp_secret.return_value = otp_utils.generate_otp_secret()
+    repository.get_otp_secret.return_value = otp_utils.generate_secret()
     usecase = CheckCodeUseCase(repository, jwt_utils, otp_utils)
     user = User(
         username="testuser",

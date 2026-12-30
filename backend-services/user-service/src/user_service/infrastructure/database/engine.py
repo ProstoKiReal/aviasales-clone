@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from user_service.setup.config import Config
+from user_service.config import Config
 
 
 def create_engine(config: Config) -> AsyncEngine:

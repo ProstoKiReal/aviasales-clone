@@ -1,0 +1,9 @@
+from typing import Protocol
+
+
+class OtpService(Protocol):
+    def generate_secret(self) -> str: ...
+
+    def generate_code(self, otp_secret: str) -> str: ...
+
+    def verify_code(self, code: str, otp_secret: str) -> bool: ...

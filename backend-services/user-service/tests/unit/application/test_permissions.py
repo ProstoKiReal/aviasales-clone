@@ -1,5 +1,3 @@
-import uuid
-
 import pytest
 
 from user_service.application.permissions import (

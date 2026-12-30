@@ -1,6 +1,5 @@
-from dishka.integrations.fastapi import DishkaRoute, FromDishka
+from dishka.integrations.fastapi import DishkaRoute
 from fastapi import APIRouter, status
-
 
 router = APIRouter(
     prefix="/dev",
@@ -10,5 +9,5 @@ router = APIRouter(
 
 
 @router.get("/ping", status_code=status.HTTP_200_OK)
-async def pong():
+async def pong() -> dict[str, str]:
     return {"message": "pong"}

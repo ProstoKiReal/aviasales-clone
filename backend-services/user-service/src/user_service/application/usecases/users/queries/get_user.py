@@ -8,7 +8,7 @@ from user_service.domain.users.value_objects import UserRole
 
 
 class GetUserUseCase:
-    def __init__(self, user_repository: UserRepository):
+    def __init__(self, user_repository: UserRepository) -> None:
         self.user_repository = user_repository
 
     @require_roles([UserRole.ADMIN])

@@ -5,15 +5,15 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 
-from ..providers import (
-    DatabaseTestProvider,
-    InMemoryTokenBlacklistRepository,
-    TokenBlacklistTestProvider,
-)
 from user_service.application.events import EventType
 from user_service.infrastructure.database.models.outbox import outbox_table
 from user_service.infrastructure.database.models.user import UserModel
 from user_service.run import make_app
+
+from ..providers import (
+    DatabaseTestProvider,
+    TokenBlacklistTestProvider,
+)
 
 REGISTER_URL = "/api/v1/users/register"
 

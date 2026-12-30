@@ -1,7 +1,3 @@
-import uuid
-from dataclasses import replace
-from datetime import UTC, datetime
-
 from user_service.application.events import EventType
 from user_service.application.ports.database import TXManager
 from user_service.application.ports.database.repositories import UserRepository
@@ -19,7 +15,7 @@ class ResendVerificationEmailUseCase:
         tx_manager: TXManager,
         user_repository: UserRepository,
         publisher: EventPublisher,
-    ):
+    ) -> None:
         self.tx_manager = tx_manager
         self.user_repository = user_repository
         self.publisher = publisher
@@ -29,12 +25,8 @@ class ResendVerificationEmailUseCase:
             raise EmailAlreadyVerifiedError()
 
         async with self.tx_manager:
-            updated_user = replace(
-                user,
-                token=uuid.uuid4(),
-                token_issued_at=datetime.now(UTC),
-            )
-            updated = await self.user_repository.update(user.id, updated_user)
+            user.renew_email_verification_token()
+            updated = await self.user_repository.update(user.id, user)
             if updated is None:
                 raise UserNotFoundError()
 

@@ -4,9 +4,11 @@ from user_service.application.ports.cache import TokenBlacklistRepository
 from user_service.application.ports.database import TXManager
 from user_service.application.ports.database.repositories import UserRepository
 from user_service.application.ports.events import EventPublisher
-from user_service.application.utils.jwt_utils import JWTUtils
-from user_service.application.utils.otp_utils import OTPUtils
-from user_service.setup.config import Config
+from user_service.application.ports.security import (
+    OtpService,
+    PasswordHasher,
+    TokenService,
+)
 from user_service.application.usecases.users.commands.login import LoginUseCase
 from user_service.application.usecases.users.commands.logout import LogoutUseCase
 from user_service.application.usecases.users.commands.register import RegisterUseCase
@@ -42,6 +44,7 @@ from user_service.application.usecases.users.queries.refresh_token import (
 from user_service.application.usecases.users.queries.verify_token import (
     VerifyTokenUseCase,
 )
+from user_service.config import Config
 
 
 class UseCaseProvider(Provider):
@@ -53,13 +56,13 @@ class UseCaseProvider(Provider):
         tx_manager: TXManager,
         user_repository: UserRepository,
         publisher: EventPublisher,
-        jwt_utils: JWTUtils,
+        password_hasher: PasswordHasher,
     ) -> RegisterUseCase:
         return RegisterUseCase(
             tx_manager,
             user_repository,
             publisher,
-            jwt_utils,
+            password_hasher,
         )
 
     @provide
@@ -72,17 +75,17 @@ class UseCaseProvider(Provider):
         return VerifyEmailUseCase(
             tx_manager,
             user_repository,
-            config,
+            config.email.TOKEN_TTL_MINUTES,
         )
 
     @provide
     def get_check_code_use_case(
         self,
         user_repository: UserRepository,
-        jwt_utils: JWTUtils,
-        otp_utils: OTPUtils,
+        token_service: TokenService,
+        otp_service: OtpService,
     ) -> CheckCodeUseCase:
-        return CheckCodeUseCase(user_repository, jwt_utils, otp_utils)
+        return CheckCodeUseCase(user_repository, token_service, otp_service)
 
     @provide
     def get_resend_otp_use_case(
@@ -90,13 +93,13 @@ class UseCaseProvider(Provider):
         tx_manager: TXManager,
         user_repository: UserRepository,
         publisher: EventPublisher,
-        otp_utils: OTPUtils,
+        otp_service: OtpService,
     ) -> ResendOtpUseCase:
         return ResendOtpUseCase(
             tx_manager,
             user_repository,
             publisher,
-            otp_utils,
+            otp_service,
         )
 
     @provide
@@ -118,15 +121,17 @@ class UseCaseProvider(Provider):
         tx_manager: TXManager,
         user_repository: UserRepository,
         publisher: EventPublisher,
-        jwt_utils: JWTUtils,
-        otp_utils: OTPUtils,
+        token_service: TokenService,
+        otp_service: OtpService,
+        password_hasher: PasswordHasher,
     ) -> LoginUseCase:
         return LoginUseCase(
             tx_manager,
             user_repository,
             publisher,
-            jwt_utils,
-            otp_utils,
+            token_service,
+            otp_service,
+            password_hasher,
         )
 
     @provide
@@ -134,9 +139,9 @@ class UseCaseProvider(Provider):
         self,
         tx_manager: TXManager,
         user_repository: UserRepository,
-        jwt_utils: JWTUtils,
+        password_hasher: PasswordHasher,
     ) -> UpdateUserUseCase:
-        return UpdateUserUseCase(tx_manager, user_repository, jwt_utils)
+        return UpdateUserUseCase(tx_manager, user_repository, password_hasher)
 
     @provide
     def get_me_use_case(self) -> GetMeUseCase:
@@ -167,22 +172,22 @@ class UseCaseProvider(Provider):
     def get_refresh_token_use_case(
         self,
         user_repository: UserRepository,
-        jwt_utils: JWTUtils,
+        token_service: TokenService,
         token_blacklist_repository: TokenBlacklistRepository,
     ) -> RefreshTokenUseCase:
         return RefreshTokenUseCase(
             user_repository,
-            jwt_utils,
+            token_service,
             token_blacklist_repository,
         )
 
     @provide
     def get_logout_use_case(
         self,
-        jwt_utils: JWTUtils,
+        token_service: TokenService,
         token_blacklist_repository: TokenBlacklistRepository,
     ) -> LogoutUseCase:
-        return LogoutUseCase(jwt_utils, token_blacklist_repository)
+        return LogoutUseCase(token_service, token_blacklist_repository)
 
     @provide
     def get_check_token_blacklist_use_case(
@@ -195,6 +200,6 @@ class UseCaseProvider(Provider):
     def get_verify_token_use_case(
         self,
         user_repository: UserRepository,
-        jwt_utils: JWTUtils,
+        token_service: TokenService,
     ) -> VerifyTokenUseCase:
-        return VerifyTokenUseCase(user_repository, jwt_utils)
+        return VerifyTokenUseCase(user_repository, token_service)

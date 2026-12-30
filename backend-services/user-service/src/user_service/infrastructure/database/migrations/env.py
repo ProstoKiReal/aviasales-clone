@@ -6,8 +6,8 @@ from sqlalchemy import Engine, engine_from_config, pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from user_service.config import config as cfg
 from user_service.infrastructure.database.models import mapper_registry
-from user_service.setup.config import config as cfg
 
 config = context.config
 
@@ -74,10 +74,8 @@ def run_migrations_online() -> None:
         case Connection():
             do_run_migrations(connection)
         case _:
-            raise TypeError(
-                f"Unexpected connection type: {type(connection)}. "
-                "Expected Connection",
-            )
+            message = f"Unexpected connection type: {type(connection)}. Expected Connection"
+            raise TypeError(message)
 
 
 def main() -> None:

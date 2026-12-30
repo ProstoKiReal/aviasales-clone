@@ -17,23 +17,23 @@ from user_service.domain.users.errors import (
 )
 
 
-def _make_usecase(jwt_utils, repository):
+def _make_usecase(password_hasher, repository):
     tx_manager = AsyncMock(spec=TXManager)
     publisher = AsyncMock(spec=EventPublisher)
     usecase = RegisterUseCase(
         tx_manager,
         repository,
         publisher,
-        jwt_utils,
+        password_hasher,
     )
     return usecase, publisher, tx_manager
 
 
-async def test_register_creates_user_and_publishes_event(jwt_utils):
+async def test_register_creates_user_and_publishes_event(password_hasher):
     repository = AsyncMock(spec=UserRepository)
     repository.get_user_by_email.return_value = None
     repository.create.side_effect = lambda user: user
-    usecase, publisher, tx_manager = _make_usecase(jwt_utils, repository)
+    usecase, publisher, tx_manager = _make_usecase(password_hasher, repository)
     command = RegisterUserCommand(
         username="testuser",
         email="test@example.com",
@@ -51,14 +51,14 @@ async def test_register_creates_user_and_publishes_event(jwt_utils):
     tx_manager.commit.assert_awaited_once()
 
 
-async def test_register_rejects_duplicate_email(jwt_utils):
+async def test_register_rejects_duplicate_email(password_hasher):
     repository = AsyncMock(spec=UserRepository)
     repository.get_user_by_email.return_value = User(
         username="existing",
         email="test@example.com",
         password_hash="hash",
     )
-    usecase, publisher, _ = _make_usecase(jwt_utils, repository)
+    usecase, publisher, _ = _make_usecase(password_hasher, repository)
 
     with pytest.raises(EmailAlreadyExistsError):
         await usecase(
@@ -73,10 +73,10 @@ async def test_register_rejects_duplicate_email(jwt_utils):
     publisher.publish.assert_not_awaited()
 
 
-async def test_register_rejects_weak_password(jwt_utils):
+async def test_register_rejects_weak_password(password_hasher):
     repository = AsyncMock(spec=UserRepository)
     repository.get_user_by_email.return_value = None
-    usecase, publisher, _ = _make_usecase(jwt_utils, repository)
+    usecase, publisher, _ = _make_usecase(password_hasher, repository)
 
     with pytest.raises(UserWeakPasswordError):
         await usecase(

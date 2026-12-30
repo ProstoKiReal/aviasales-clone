@@ -5,7 +5,8 @@ from fastapi import FastAPI
 from faststream.rabbit import RabbitRouter
 from faststream_outbox import OutboxRouter
 
-from user_service.infrastructure.outbox import configuration
+from user_service.infrastructure.outbox import configuration as outbox_configuration
+from user_service.setup import outbox as configuration
 
 
 def test_include_outbox_routers():
@@ -14,7 +15,7 @@ def test_include_outbox_routers():
     outbox_router = MagicMock(spec=OutboxRouter)
     rabbit_router = MagicMock(spec=RabbitRouter)
 
-    configuration.include_outbox_routers(
+    outbox_configuration.include_outbox_routers(
         outbox_broker=outbox_broker,
         rabbit_broker=rabbit_broker,
         outbox_router=outbox_router,

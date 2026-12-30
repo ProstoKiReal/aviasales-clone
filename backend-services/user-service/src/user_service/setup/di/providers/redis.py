@@ -2,10 +2,10 @@ from dishka import Provider, Scope, provide
 from redis.asyncio import Redis
 
 from user_service.application.ports.cache import TokenBlacklistRepository
+from user_service.config import Config
 from user_service.infrastructure.cache.redis_token_blacklist import (
     RedisTokenBlacklistRepository,
 )
-from user_service.setup.config import Config
 
 
 class RedisProvider(Provider):

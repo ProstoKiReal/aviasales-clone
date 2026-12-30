@@ -37,7 +37,10 @@ dev = [
     "pytest-cov>=7.1.0",
     "pytest-xdist>=3.9.0",
     "python-dotenv>=1.2.4",
+    "ruff>=0.17.8",
+    "tach>=0.35.3",
     "testcontainers[postgres,redis]>=4.16.0",
+    "ty>=1.5.0",
 ]
 
 [tool.pytest.ini_options]
@@ -49,3 +52,36 @@ addopts = "--cov=user_service --cov-branch --cov-report=term-missing -n auto"
 
 [tool.coverage.run]
 omit = ["src/user_service/infrastructure/database/migrations/*"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+src = ["src", "tests"]
+extend-exclude = ["src/user_service/infrastructure/database/migrations/versions"]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "I",
+    "UP",
+    "B",
+    "SIM",
+    "RUF",
+    "ASYNC",
+    "C4",
+    "DTZ",
+    "TRY",
+    "LOG",  # flake8-logging; LOH (flake8-logging-handlers) is not implemented in ruff
+    "ANN",
+    "FIX",  # flake8-fixme
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN", "B011", "E402", "TRY003", "TRY301"]
+
+[tool.ty.environment]
+python-version = "3.13"
+
+[tool.ty.src]
+include = ["src"]

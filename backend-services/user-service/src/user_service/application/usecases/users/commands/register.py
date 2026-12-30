@@ -2,8 +2,8 @@ from user_service.application.events import EventType
 from user_service.application.ports.database import TXManager
 from user_service.application.ports.database.repositories import UserRepository
 from user_service.application.ports.events import EventPublisher
+from user_service.application.ports.security import PasswordHasher
 from user_service.application.usecases.users.dtos import RegisterUserCommand
-from user_service.application.utils.jwt_utils import JWTUtils
 from user_service.domain.users.entities import User
 from user_service.domain.users.errors import EmailAlreadyExistsError
 from user_service.domain.users.value_objects import Password
@@ -15,12 +15,12 @@ class RegisterUseCase:
         tx_manager: TXManager,
         user_repository: UserRepository,
         publisher: EventPublisher,
-        jwt_utils: JWTUtils,
-    ):
+        password_hasher: PasswordHasher,
+    ) -> None:
         self.tx_manager = tx_manager
         self.user_repository = user_repository
         self.publisher = publisher
-        self.jwt_utils = jwt_utils
+        self.password_hasher = password_hasher
 
     async def __call__(self, command: RegisterUserCommand) -> User:
         existing_user = await self.user_repository.get_user_by_email(
@@ -32,7 +32,7 @@ class RegisterUseCase:
         password = Password(command.password)
 
         async with self.tx_manager:
-            hashed_password = self.jwt_utils.hash_password(password.value)
+            hashed_password = self.password_hasher.hash(password.value)
             user = self._to_user(command, hashed_password)
             user = await self.user_repository.create(user)
             await self._publish_user_registered(user)

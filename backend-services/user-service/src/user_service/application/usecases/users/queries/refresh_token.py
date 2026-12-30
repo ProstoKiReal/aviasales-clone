@@ -3,6 +3,7 @@ import uuid
 from user_service.application.errors import TokenDecodeError
 from user_service.application.ports.cache import TokenBlacklistRepository
 from user_service.application.ports.database.repositories import UserRepository
+from user_service.application.ports.security import TokenService
 from user_service.application.usecases.users.dtos import (
     RefreshTokenCommand,
     TokenPairDTO,
@@ -12,23 +13,22 @@ from user_service.application.usecases.users.errors import (
     InvalidTokenPayloadError,
     UserNotFoundError,
 )
-from user_service.application.utils.jwt_utils import JWTUtils
 
 
 class RefreshTokenUseCase:
     def __init__(
         self,
         user_repository: UserRepository,
-        jwt_utils: JWTUtils,
+        token_service: TokenService,
         token_blacklist_repository: TokenBlacklistRepository,
-    ):
+    ) -> None:
         self.user_repository = user_repository
-        self.jwt_utils = jwt_utils
+        self.token_service = token_service
         self.token_blacklist_repository = token_blacklist_repository
 
     async def __call__(self, command: RefreshTokenCommand) -> TokenPairDTO:
         try:
-            payload = self.jwt_utils.decode_jwt(command.refresh_token)
+            payload = self.token_service.decode_jwt(command.refresh_token)
         except TokenDecodeError as exc:
             raise InvalidTokenError() from exc
 
@@ -50,11 +50,11 @@ class RefreshTokenUseCase:
         if not user:
             raise UserNotFoundError()
 
-        ttl_seconds = self.jwt_utils.get_remaining_ttl_seconds(payload)
+        ttl_seconds = self.token_service.get_remaining_ttl_seconds(payload)
         if ttl_seconds > 0:
             await self.token_blacklist_repository.add(
                 command.refresh_token,
                 ttl_seconds,
             )
 
-        return self.jwt_utils.create_token_pair(user.id)
+        return self.token_service.create_token_pair(user.id)

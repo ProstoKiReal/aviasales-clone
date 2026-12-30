@@ -6,11 +6,10 @@ import pytest_asyncio
 from sqlalchemy import select
 
 from user_service.application.events import EventType
-from user_service.application.utils.jwt_utils import JWTUtils
-from user_service.application.utils.otp_utils import OTPUtils
+from user_service.config import config
 from user_service.domain.users.value_objects import UserRole
 from user_service.infrastructure.database.models.user import UserModel
-from user_service.setup.config import config
+from user_service.infrastructure.security import BcryptPasswordHasher, PyotpOtpService
 
 LOGIN_URL = "/api/v1/users/login"
 
@@ -63,7 +62,7 @@ async def user(
         id=uuid.uuid4(),
         username=valid_user_payload["username"],
         email=valid_user_payload["email"],
-        password_hash=JWTUtils.hash_password(valid_user_payload["password"]),
+        password_hash=BcryptPasswordHasher().hash(valid_user_payload["password"]),
         role=UserRole.USER,
         email_verified=True,
         token=uuid.uuid4(),
@@ -105,7 +104,7 @@ async def test_login_success(
     assert event == EventType.OTP_REQUESTED
     assert payload["user_id"] == str(user.id)
     assert payload["email"] == user.email
-    assert OTPUtils(config).verify_otp_code(
+    assert PyotpOtpService(ttl_seconds=config.otp.TTL).verify_code(
         payload["otp_code"],
         updated_user.otp_secret,
     )

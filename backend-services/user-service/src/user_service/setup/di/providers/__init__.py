@@ -3,8 +3,8 @@ from user_service.setup.di.providers.database import DatabaseProvider
 from user_service.setup.di.providers.events import EventPublisherProvider
 from user_service.setup.di.providers.redis import RedisProvider
 from user_service.setup.di.providers.repositories import RepositoryProvider
+from user_service.setup.di.providers.security import SecurityProvider
 from user_service.setup.di.providers.usecases import UseCaseProvider
-from user_service.setup.di.providers.utils import UtilsProvider
 
 __all__ = [
     "AuthProvider",
@@ -12,6 +12,6 @@ __all__ = [
     "EventPublisherProvider",
     "RedisProvider",
     "RepositoryProvider",
+    "SecurityProvider",
     "UseCaseProvider",
-    "UtilsProvider",
 ]

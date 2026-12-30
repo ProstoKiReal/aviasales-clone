@@ -1,12 +1,12 @@
 from user_service.presentation.http.v1.schemas.user import (
     AccessToken,
     OTPCode,
+    TokenBlacklistCheck,
     UserBase,
     UserCreate,
     UserEmail,
     UserLogin,
     UserResponse,
-    TokenBlacklistCheck,
     UserUpdate,
     VerifyEmailRequest,
 )
@@ -14,12 +14,12 @@ from user_service.presentation.http.v1.schemas.user import (
 __all__ = [
     "AccessToken",
     "OTPCode",
+    "TokenBlacklistCheck",
     "UserBase",
     "UserCreate",
     "UserEmail",
     "UserLogin",
     "UserResponse",
-    "TokenBlacklistCheck",
     "UserUpdate",
     "VerifyEmailRequest",
 ]

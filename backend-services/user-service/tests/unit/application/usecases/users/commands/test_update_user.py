@@ -1,5 +1,4 @@
 import uuid
-from dataclasses import replace
 from unittest.mock import AsyncMock
 
 import pytest
@@ -37,13 +36,13 @@ def _make_repository(user: User | None) -> AsyncMock:
     return repository
 
 
-async def test_update_user_rejects_foreign_user(jwt_utils):
+async def test_update_user_rejects_foreign_user(password_hasher):
     user = _make_user()
     repository = _make_repository(user)
     usecase = UpdateUserUseCase(
         AsyncMock(spec=TXManager),
         repository,
-        jwt_utils,
+        password_hasher,
     )
 
     with pytest.raises(ForbiddenError):
@@ -52,27 +51,32 @@ async def test_update_user_rejects_foreign_user(jwt_utils):
     repository.get.assert_not_awaited()
 
 
-async def test_update_user_raises_not_found(jwt_utils):
+async def test_update_user_raises_not_found(password_hasher):
     user = _make_user()
     usecase = UpdateUserUseCase(
         AsyncMock(spec=TXManager),
         _make_repository(None),
-        jwt_utils,
+        password_hasher,
     )
 
     with pytest.raises(UserNotFoundError):
         await usecase(user.id, UpdateUserCommand(username="new"), user)
 
 
-async def test_update_user_rejects_foreign_email(jwt_utils):
+async def test_update_user_rejects_foreign_email(password_hasher):
     user = _make_user()
-    other = replace(user, id=uuid.uuid4(), email="other@example.com")
+    other = User(
+        username="other",
+        email="other@example.com",
+        password_hash="other-hash",
+        id=uuid.uuid4(),
+    )
     repository = _make_repository(user)
     repository.get_user_by_email.return_value = other
     usecase = UpdateUserUseCase(
         AsyncMock(spec=TXManager),
         repository,
-        jwt_utils,
+        password_hasher,
     )
 
     with pytest.raises(EmailAlreadyExistsError):
@@ -83,11 +87,13 @@ async def test_update_user_rejects_foreign_email(jwt_utils):
         )
 
 
-async def test_update_user_changes_email_and_resets_verification(jwt_utils):
+async def test_update_user_changes_email_and_resets_verification(password_hasher):
     user = _make_user()
+    old_token = user.token
+    old_token_issued_at = user.token_issued_at
     repository = _make_repository(user)
     tx_manager = AsyncMock(spec=TXManager)
-    usecase = UpdateUserUseCase(tx_manager, repository, jwt_utils)
+    usecase = UpdateUserUseCase(tx_manager, repository, password_hasher)
 
     updated = await usecase(
         user.id,
@@ -97,18 +103,19 @@ async def test_update_user_changes_email_and_resets_verification(jwt_utils):
 
     assert updated.email == "new@example.com"
     assert updated.email_verified is False
-    assert updated.token != user.token
-    assert updated.token_issued_at > user.token_issued_at
+    assert updated.token != old_token
+    assert updated.token_issued_at > old_token_issued_at
     tx_manager.commit.assert_awaited_once()
 
 
-async def test_update_user_updates_password(jwt_utils):
+async def test_update_user_updates_password(password_hasher):
     user = _make_user()
+    old_password_hash = user.password_hash
     repository = _make_repository(user)
     usecase = UpdateUserUseCase(
         AsyncMock(spec=TXManager),
         repository,
-        jwt_utils,
+        password_hasher,
     )
 
     updated = await usecase(
@@ -117,17 +124,17 @@ async def test_update_user_updates_password(jwt_utils):
         user,
     )
 
-    assert updated.password_hash != user.password_hash
-    assert jwt_utils.validate_password("NewPassword1!", updated.password_hash)
+    assert updated.password_hash != old_password_hash
+    assert password_hasher.verify("NewPassword1!", updated.password_hash)
 
 
-async def test_update_user_updates_username_only(jwt_utils):
+async def test_update_user_updates_username_only(password_hasher):
     user = _make_user()
     repository = _make_repository(user)
     usecase = UpdateUserUseCase(
         AsyncMock(spec=TXManager),
         repository,
-        jwt_utils,
+        password_hasher,
     )
 
     updated = await usecase(
@@ -141,7 +148,7 @@ async def test_update_user_updates_username_only(jwt_utils):
     assert updated.password_hash == user.password_hash
 
 
-async def test_update_user_raises_when_update_returns_none(jwt_utils):
+async def test_update_user_raises_when_update_returns_none(password_hasher):
     user = _make_user()
     repository = _make_repository(user)
     repository.update.side_effect = None
@@ -149,20 +156,20 @@ async def test_update_user_raises_when_update_returns_none(jwt_utils):
     usecase = UpdateUserUseCase(
         AsyncMock(spec=TXManager),
         repository,
-        jwt_utils,
+        password_hasher,
     )
 
     with pytest.raises(UserNotFoundError):
         await usecase(user.id, UpdateUserCommand(username="new"), user)
 
 
-async def test_update_user_keeps_same_email(jwt_utils):
+async def test_update_user_keeps_same_email(password_hasher):
     user = _make_user()
     repository = _make_repository(user)
     usecase = UpdateUserUseCase(
         AsyncMock(spec=TXManager),
         repository,
-        jwt_utils,
+        password_hasher,
     )
 
     updated = await usecase(

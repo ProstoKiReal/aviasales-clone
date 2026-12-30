@@ -1,16 +1,13 @@
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
-from fastapi import FastAPI
 from faststream.rabbit import RabbitBroker, RabbitRouter
 from faststream_outbox import OutboxBroker, OutboxRouter
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from user_service.config import Config
 from user_service.infrastructure.database.engine import create_engine
 from user_service.infrastructure.database.models.outbox import outbox_table
 from user_service.infrastructure.outbox.relay import register_event_relays
-from user_service.setup.config import Config, create_config
 
 
 @dataclass(frozen=True)
@@ -57,21 +54,3 @@ def include_outbox_routers(
 ) -> None:
     outbox_broker.include_router(outbox_router)
     rabbit_broker.include_router(rabbit_router)
-
-
-def configure_outbox(app: FastAPI) -> OutboxInfrastructure:
-    config = create_config()
-    infrastructure = create_outbox_infrastructure(config)
-
-    @asynccontextmanager
-    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-        await infrastructure.rabbit_broker.start()
-        await infrastructure.outbox_broker.start()
-        try:
-            yield
-        finally:
-            await infrastructure.outbox_broker.stop()
-            await infrastructure.rabbit_broker.stop()
-
-    app.router.lifespan_context = lifespan
-    return infrastructure

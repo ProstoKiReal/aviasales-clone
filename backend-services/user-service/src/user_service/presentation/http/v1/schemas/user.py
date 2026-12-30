@@ -14,7 +14,7 @@ class UserEmail(BaseModel):
 
     @field_validator("email", mode="after")
     @classmethod
-    def validate_email(cls, value) -> str:
+    def validate_email(cls, value: str) -> str:
         if not re.match(EMAIL_VALIDATE_PATTERN, value):
             raise InvalidEmailError(value)
         return value

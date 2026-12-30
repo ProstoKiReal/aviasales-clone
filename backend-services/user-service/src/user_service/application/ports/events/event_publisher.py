@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+
 from user_service.application.events import EventType
 
 

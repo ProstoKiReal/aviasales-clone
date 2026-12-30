@@ -15,6 +15,5 @@ class DatabaseConfig(BaseSettings):
     @property
     def URL(self) -> str:
         return (
-            f"postgresql+asyncpg://"
-            f"{self.USER}:{self.PASSWORD}@{self.HOST}:{self.PORT}/{self.NAME}"
+            f"postgresql+asyncpg://{self.USER}:{self.PASSWORD}@{self.HOST}:{self.PORT}/{self.NAME}"
         )

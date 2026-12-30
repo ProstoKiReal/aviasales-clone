@@ -4,10 +4,10 @@ from datetime import UTC, datetime
 import pytest
 import pytest_asyncio
 
-from user_service.application.utils.otp_utils import OTPUtils
+from user_service.config import config
 from user_service.domain.users.value_objects import UserRole
 from user_service.infrastructure.database.models.user import UserModel
-from user_service.setup.config import config
+from user_service.infrastructure.security import PyotpOtpService
 
 CHECK_CODE_URL = "/api/v1/users/check-code"
 
@@ -23,12 +23,12 @@ def valid_user_payload() -> dict[str, str]:
 
 @pytest.fixture
 def otp_secret() -> str:
-    return OTPUtils(config).generate_otp_secret()
+    return PyotpOtpService(ttl_seconds=config.otp.TTL).generate_secret()
 
 
 @pytest.fixture
 def valid_otp_code(otp_secret: str) -> str:
-    return OTPUtils(config).generate_otp_code(otp_secret)
+    return PyotpOtpService(ttl_seconds=config.otp.TTL).generate_code(otp_secret)
 
 
 @pytest.fixture

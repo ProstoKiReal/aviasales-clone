@@ -5,9 +5,9 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import select
 
-from user_service.application.utils.jwt_utils import JWTUtils
 from user_service.domain.users.value_objects import UserRole
 from user_service.infrastructure.database.models.user import UserModel
+from user_service.infrastructure.security import BcryptPasswordHasher
 
 UPDATE_ME_URL = "/api/v1/users/me"
 OLD_PASSWORD = "OldPassword1!"
@@ -33,7 +33,7 @@ async def admin_user(session) -> UserModel:
         id=uuid.uuid4(),
         username="admin",
         email="admin@example.com",
-        password_hash=JWTUtils.hash_password(OLD_PASSWORD),
+        password_hash=BcryptPasswordHasher().hash(OLD_PASSWORD),
         role=UserRole.ADMIN,
         email_verified=True,
         token=uuid.uuid4(),
@@ -53,7 +53,7 @@ async def regular_user(session) -> UserModel:
         id=uuid.uuid4(),
         username="user",
         email="user@example.com",
-        password_hash=JWTUtils.hash_password(OLD_PASSWORD),
+        password_hash=BcryptPasswordHasher().hash(OLD_PASSWORD),
         role=UserRole.USER,
         email_verified=True,
         token=uuid.uuid4(),
@@ -73,7 +73,7 @@ async def other_user(session) -> UserModel:
         id=uuid.uuid4(),
         username="other",
         email="other@example.com",
-        password_hash=JWTUtils.hash_password(OLD_PASSWORD),
+        password_hash=BcryptPasswordHasher().hash(OLD_PASSWORD),
         role=UserRole.USER,
         email_verified=True,
         token=uuid.uuid4(),
@@ -145,11 +145,11 @@ async def test_update_me_updates_all_fields(
     assert user is not None
     assert user.username == update_payload["username"]
     assert user.email_verified is False
-    assert JWTUtils.validate_password(
+    assert BcryptPasswordHasher().verify(
         update_payload["password"],
         user.password_hash,
     )
-    assert not JWTUtils.validate_password(OLD_PASSWORD, user.password_hash)
+    assert not BcryptPasswordHasher().verify(OLD_PASSWORD, user.password_hash)
 
 
 async def test_update_me_updates_only_username(
@@ -174,7 +174,7 @@ async def test_update_me_updates_only_username(
     assert user is not None
     assert user.username == payload["username"]
     assert user.email == admin_user.email
-    assert JWTUtils.validate_password(OLD_PASSWORD, user.password_hash)
+    assert BcryptPasswordHasher().verify(OLD_PASSWORD, user.password_hash)
 
 
 async def test_update_me_with_empty_payload_keeps_user_unchanged(
@@ -232,7 +232,7 @@ async def test_update_me_allows_regular_user_to_update_own_profile(
     user = await get_user_by_email(payload["email"])
     assert user is not None
     assert user.username == payload["username"]
-    assert JWTUtils.validate_password(
+    assert BcryptPasswordHasher().verify(
         payload["password"],
         user.password_hash,
     )

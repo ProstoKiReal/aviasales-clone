@@ -1,4 +1,3 @@
-from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
@@ -10,20 +9,23 @@ from user_service.application.ports.events import EventPublisher
 from user_service.application.usecases.users.commands.login import LoginUseCase
 from user_service.application.usecases.users.dtos import LoginUserCommand
 from user_service.application.usecases.users.errors import InvalidCredentialsError
-from user_service.application.utils.otp_utils import OTPUtils
 from user_service.domain.users.entities import User
+from user_service.infrastructure.security import (
+    BcryptPasswordHasher,
+    PyotpOtpService,
+)
 
 
 def _make_user(jwt_utils) -> User:
     return User(
         username="testuser",
         email="test@example.com",
-        password_hash=jwt_utils.hash_password("Password1!"),
+        password_hash=BcryptPasswordHasher().hash("Password1!"),
     )
 
 
-def _make_otp_utils() -> OTPUtils:
-    return OTPUtils(SimpleNamespace(otp=SimpleNamespace(TTL=300)))
+def _make_otp_utils() -> PyotpOtpService:
+    return PyotpOtpService(ttl_seconds=300)
 
 
 async def test_login_returns_otp_token_and_publishes_event(jwt_utils):
@@ -38,6 +40,7 @@ async def test_login_returns_otp_token_and_publishes_event(jwt_utils):
         publisher,
         jwt_utils,
         _make_otp_utils(),
+        BcryptPasswordHasher(),
     )
 
     result = await usecase(
@@ -64,6 +67,7 @@ async def test_login_rejects_unknown_user(jwt_utils):
         publisher,
         jwt_utils,
         _make_otp_utils(),
+        BcryptPasswordHasher(),
     )
 
     with pytest.raises(InvalidCredentialsError):
@@ -88,6 +92,7 @@ async def test_login_rejects_wrong_password(jwt_utils):
         publisher,
         jwt_utils,
         _make_otp_utils(),
+        BcryptPasswordHasher(),
     )
 
     with pytest.raises(InvalidCredentialsError):
