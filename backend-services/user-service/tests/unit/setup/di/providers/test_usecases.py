@@ -16,4 +16,4 @@ def test_get_verify_token_use_case():
 
     assert isinstance(usecase, VerifyTokenUseCase)
     assert usecase.user_repository is repository
-    assert usecase.jwt_utils is jwt_utils
+    assert usecase.token_service is jwt_utils

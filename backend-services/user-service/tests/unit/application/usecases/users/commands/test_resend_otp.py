@@ -1,4 +1,3 @@
-from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 from user_service.application.events import EventType
@@ -8,15 +7,15 @@ from user_service.application.ports.events import EventPublisher
 from user_service.application.usecases.users.commands.resend_otp import (
     ResendOtpUseCase,
 )
-from user_service.application.utils.otp_utils import OTPUtils
 from user_service.domain.users.entities import User
+from user_service.infrastructure.security import PyotpOtpService
 
 
 def _make_usecase():
     tx_manager = AsyncMock(spec=TXManager)
     repository = AsyncMock(spec=UserRepository)
     publisher = AsyncMock(spec=EventPublisher)
-    otp_utils = OTPUtils(SimpleNamespace(otp=SimpleNamespace(TTL=300)))
+    otp_utils = PyotpOtpService(ttl_seconds=300)
     usecase = ResendOtpUseCase(tx_manager, repository, publisher, otp_utils)
     return usecase, tx_manager, repository, publisher, otp_utils
 
@@ -28,7 +27,7 @@ async def test_resend_otp_reuses_existing_secret():
         email="test@example.com",
         password_hash="hash",
     )
-    secret = otp_utils.generate_otp_secret()
+    secret = otp_utils.generate_secret()
     repository.get_otp_secret.return_value = secret
 
     result = await usecase(user)

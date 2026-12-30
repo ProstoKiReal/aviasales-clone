@@ -21,7 +21,6 @@ __all__ = [
     "CHECK_CODE_ERROR_MAP",
     "GET_ALL_USERS_ERROR_MAP",
     "GET_USER_ERROR_MAP",
-    "InvalidEmailError",
     "LOGIN_ERROR_MAP",
     "PROFILE_ERROR_MAP",
     "REFRESH_TOKEN_ERROR_MAP",
@@ -30,4 +29,5 @@ __all__ = [
     "RESEND_VERIFICATION_ERROR_MAP",
     "UPDATE_USER_ERROR_MAP",
     "VERIFY_EMAIL_ERROR_MAP",
+    "InvalidEmailError",
 ]

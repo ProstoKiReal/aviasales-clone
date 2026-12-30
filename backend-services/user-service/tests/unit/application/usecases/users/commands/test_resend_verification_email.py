@@ -1,3 +1,4 @@
+import uuid
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock
 
@@ -29,11 +30,13 @@ def _make_usecase():
 async def test_resend_verification_rotates_token_and_publishes_email():
     usecase, tx_manager, repository, publisher = _make_usecase()
     issued_at = datetime.now(UTC) - timedelta(days=2)
+    old_token = uuid.uuid4()
     user = User(
         username="testuser",
         email="test@example.com",
         password_hash="hash",
         email_verified=False,
+        token=old_token,
         token_issued_at=issued_at,
     )
 
@@ -44,7 +47,7 @@ async def test_resend_verification_rotates_token_and_publishes_email():
     updated = repository.update.await_args.args[1]
     assert updated.id == user.id
     assert updated.email_verified is False
-    assert updated.token != user.token
+    assert updated.token != old_token
     assert updated.token_issued_at > issued_at
 
     publisher.publish.assert_awaited_once()

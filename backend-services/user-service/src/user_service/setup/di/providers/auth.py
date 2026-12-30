@@ -5,9 +5,7 @@ from fastapi import Request
 
 from user_service.application.errors import TokenDecodeError
 from user_service.application.ports.cache import TokenBlacklistRepository
-from user_service.application.usecases.users.queries.get_user_by_id import (
-    GetUserByIdUseCase,
-)
+from user_service.application.ports.security import TokenService
 from user_service.application.usecases.users.dtos import OtpPendingUser
 from user_service.application.usecases.users.errors import (
     AuthenticatedUserNotFoundError,
@@ -17,7 +15,9 @@ from user_service.application.usecases.users.errors import (
     InvalidTokenPayloadError,
     MissingTokenError,
 )
-from user_service.application.utils.jwt_utils import JWTUtils
+from user_service.application.usecases.users.queries.get_user_by_id import (
+    GetUserByIdUseCase,
+)
 from user_service.domain.users.entities import User
 
 
@@ -28,7 +28,7 @@ class AuthProvider(Provider):
         self,
         request: Request,
         get_user_by_id_use_case: GetUserByIdUseCase,
-        jwt_utils: JWTUtils,
+        token_service: TokenService,
         token_blacklist_repository: TokenBlacklistRepository,
         allowed_token_types: set[str],
     ) -> User:
@@ -48,7 +48,7 @@ class AuthProvider(Provider):
             raise MissingTokenError()
 
         try:
-            decoded_token = jwt_utils.decode_jwt(token)
+            decoded_token = token_service.decode_jwt(token)
         except TokenDecodeError as err:
             raise InvalidTokenError() from err
 
@@ -73,14 +73,14 @@ class AuthProvider(Provider):
     async def get_current_user(
         self,
         get_user_by_id_use_case: GetUserByIdUseCase,
-        jwt_utils: JWTUtils,
+        token_service: TokenService,
         token_blacklist_repository: TokenBlacklistRepository,
         request: Request,
     ) -> User:
         return await self._authenticate_request(
             request=request,
             get_user_by_id_use_case=get_user_by_id_use_case,
-            jwt_utils=jwt_utils,
+            token_service=token_service,
             token_blacklist_repository=token_blacklist_repository,
             allowed_token_types={"access"},
         )
@@ -89,14 +89,14 @@ class AuthProvider(Provider):
     async def get_otp_pending_user(
         self,
         get_user_by_id_use_case: GetUserByIdUseCase,
-        jwt_utils: JWTUtils,
+        token_service: TokenService,
         token_blacklist_repository: TokenBlacklistRepository,
         request: Request,
     ) -> OtpPendingUser:
         user = await self._authenticate_request(
             request=request,
             get_user_by_id_use_case=get_user_by_id_use_case,
-            jwt_utils=jwt_utils,
+            token_service=token_service,
             token_blacklist_repository=token_blacklist_repository,
             allowed_token_types={"otp", "access"},
         )

@@ -7,7 +7,9 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from .async_db_fixtures import (  # noqa: E402
+from user_service.run import make_app
+
+from .async_db_fixtures import (
     engine,
     postgres,
     run_migrations,
@@ -16,23 +18,22 @@ from .async_db_fixtures import (  # noqa: E402
     template_db_engine,
     test_postgres_url,
 )
-from .rabbitmq_fixtures import (  # noqa: E402
+from .providers import (
+    DatabaseTestProvider,
+    EventPublisherTestProvider,
+    InMemoryTokenBlacklistRepository,
+    RecordingEventPublisher,
+    TokenBlacklistTestProvider,
+)
+from .rabbitmq_fixtures import (
     rabbitmq_container,
     rabbitmq_url,
 )
-from .redis_fixtures import (  # noqa: E402
+from .redis_fixtures import (
     redis_client,
     redis_container,
     redis_url,
 )
-from .providers import (  # noqa: E402
-    InMemoryTokenBlacklistRepository,
-    RecordingEventPublisher,
-    DatabaseTestProvider,
-    EventPublisherTestProvider,
-    TokenBlacklistTestProvider,
-)
-from user_service.run import make_app  # noqa: E402
 
 __all__ = [
     "engine",

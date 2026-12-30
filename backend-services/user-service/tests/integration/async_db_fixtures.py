@@ -30,8 +30,7 @@ class PostgresDbManager:
         async with self._engine.connect() as connection:
             await connection.execute(
                 text(
-                    f'CREATE DATABASE "{database}" ENCODING \'utf8\' '
-                    f'TEMPLATE "{template}"',
+                    f'CREATE DATABASE "{database}" ENCODING \'utf8\' TEMPLATE "{template}"',
                 ),
             )
 
@@ -41,7 +40,7 @@ class PostgresDbManager:
 
 
 @pytest.fixture(scope="session")
-def postgres() -> Generator[PostgresContainer, None, None]:
+def postgres() -> Generator[PostgresContainer]:
     with PostgresContainer(
         "postgres:18-alpine",
         dbname="template-db",
@@ -63,7 +62,7 @@ def run_migrations(connection: Connection) -> None:
 @pytest.fixture(scope="session")
 async def template_db_engine(
     postgres: PostgresContainer,
-) -> AsyncGenerator[AsyncEngine, None]:
+) -> AsyncGenerator[AsyncEngine]:
     postgres_url = postgres.get_connection_url()
     engine = create_async_engine(postgres_url)
     async with engine.connect() as connection:
@@ -79,7 +78,7 @@ async def template_db_engine(
 async def test_postgres_url(
     request: pytest.FixtureRequest,
     template_db_engine: AsyncEngine,
-) -> AsyncGenerator[URL, None]:
+) -> AsyncGenerator[URL]:
     postgres_engine = create_async_engine(
         template_db_engine.url.set(database="postgres"),
         isolation_level="AUTOCOMMIT",
@@ -110,7 +109,7 @@ async def test_postgres_url(
 
 
 @pytest.fixture()
-async def engine(test_postgres_url: URL) -> AsyncGenerator[AsyncEngine, None]:
+async def engine(test_postgres_url: URL) -> AsyncGenerator[AsyncEngine]:
     engine = create_async_engine(test_postgres_url)
     yield engine
     await engine.dispose()
@@ -132,6 +131,6 @@ async def session_factory(
 @pytest.fixture()
 async def session(
     session_factory: async_sessionmaker[AsyncSession],
-) -> AsyncGenerator[AsyncSession, None]:
+) -> AsyncGenerator[AsyncSession]:
     async with session_factory() as session:
         yield session

@@ -11,10 +11,7 @@ async def test_redis_blacklist_stores_hashed_key_with_ttl():
     redis.exists.return_value = 0
     repository = RedisTokenBlacklistRepository(redis)
     token = "secret-token"
-    expected_key = (
-        "token_blacklist:"
-        f"{hashlib.sha256(token.encode()).hexdigest()}"
-    )
+    expected_key = f"token_blacklist:{hashlib.sha256(token.encode()).hexdigest()}"
 
     await repository.add(token, ttl_seconds=60)
 

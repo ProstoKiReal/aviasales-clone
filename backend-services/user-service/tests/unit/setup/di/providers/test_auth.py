@@ -54,7 +54,7 @@ async def test_authenticate_request_returns_user(jwt_utils):
     result = await provider._authenticate_request(
         request=request,
         get_user_by_id_use_case=get_user,
-        jwt_utils=jwt_utils,
+        token_service=jwt_utils,
         token_blacklist_repository=blacklist,
         allowed_token_types={"access"},
     )
@@ -72,7 +72,7 @@ async def test_authenticate_request_uses_cookie(jwt_utils):
     result = await provider._authenticate_request(
         request=request,
         get_user_by_id_use_case=get_user,
-        jwt_utils=jwt_utils,
+        token_service=jwt_utils,
         token_blacklist_repository=blacklist,
         allowed_token_types={"access"},
     )
@@ -87,7 +87,7 @@ async def test_authenticate_request_rejects_missing_token(jwt_utils):
         await provider._authenticate_request(
             request=_make_request(),
             get_user_by_id_use_case=get_user,
-            jwt_utils=jwt_utils,
+            token_service=jwt_utils,
             token_blacklist_repository=blacklist,
             allowed_token_types={"access"},
         )
@@ -101,7 +101,7 @@ async def test_authenticate_request_rejects_malformed_header(jwt_utils):
         await provider._authenticate_request(
             request=request,
             get_user_by_id_use_case=get_user,
-            jwt_utils=jwt_utils,
+            token_service=jwt_utils,
             token_blacklist_repository=blacklist,
             allowed_token_types={"access"},
         )
@@ -115,7 +115,7 @@ async def test_authenticate_request_rejects_wrong_scheme(jwt_utils):
         await provider._authenticate_request(
             request=request,
             get_user_by_id_use_case=get_user,
-            jwt_utils=jwt_utils,
+            token_service=jwt_utils,
             token_blacklist_repository=blacklist,
             allowed_token_types={"access"},
         )
@@ -129,7 +129,7 @@ async def test_authenticate_request_rejects_invalid_token(jwt_utils):
         await provider._authenticate_request(
             request=request,
             get_user_by_id_use_case=get_user,
-            jwt_utils=jwt_utils,
+            token_service=jwt_utils,
             token_blacklist_repository=blacklist,
             allowed_token_types={"access"},
         )
@@ -145,7 +145,7 @@ async def test_authenticate_request_rejects_decode_error():
         await provider._authenticate_request(
             request=request,
             get_user_by_id_use_case=get_user,
-            jwt_utils=jwt_utils,
+            token_service=jwt_utils,
             token_blacklist_repository=blacklist,
             allowed_token_types={"access"},
         )
@@ -162,7 +162,7 @@ async def test_authenticate_request_rejects_blacklisted_token(jwt_utils):
         await provider._authenticate_request(
             request=request,
             get_user_by_id_use_case=get_user,
-            jwt_utils=jwt_utils,
+            token_service=jwt_utils,
             token_blacklist_repository=blacklist,
             allowed_token_types={"access"},
         )
@@ -181,7 +181,7 @@ async def test_authenticate_request_rejects_wrong_token_type(jwt_utils):
         await provider._authenticate_request(
             request=request,
             get_user_by_id_use_case=get_user,
-            jwt_utils=jwt_utils,
+            token_service=jwt_utils,
             token_blacklist_repository=blacklist,
             allowed_token_types={"access"},
         )
@@ -196,7 +196,7 @@ async def test_authenticate_request_rejects_invalid_sub(jwt_utils):
         await provider._authenticate_request(
             request=request,
             get_user_by_id_use_case=get_user,
-            jwt_utils=jwt_utils,
+            token_service=jwt_utils,
             token_blacklist_repository=blacklist,
             allowed_token_types={"access"},
         )
@@ -212,7 +212,7 @@ async def test_authenticate_request_rejects_unknown_user(jwt_utils):
         await provider._authenticate_request(
             request=request,
             get_user_by_id_use_case=get_user,
-            jwt_utils=jwt_utils,
+            token_service=jwt_utils,
             token_blacklist_repository=blacklist,
             allowed_token_types={"access"},
         )
@@ -230,7 +230,7 @@ async def test_get_otp_pending_user_accepts_otp_token(jwt_utils):
 
     result = await provider.get_otp_pending_user(
         get_user_by_id_use_case=get_user,
-        jwt_utils=jwt_utils,
+        token_service=jwt_utils,
         token_blacklist_repository=blacklist,
         request=request,
     )

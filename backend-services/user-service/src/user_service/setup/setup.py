@@ -1,17 +1,17 @@
 from collections.abc import Iterable
 
-from dishka import Provider, make_async_container
+from dishka import AsyncContainer, Provider, make_async_container
 from fastapi import APIRouter, FastAPI
 
-from user_service.infrastructure.outbox import configure_outbox
-from user_service.setup.config import Config, create_config
+from user_service.config import Config, create_config
+from user_service.setup.outbox import configure_outbox
 
 
 def create_app() -> FastAPI:
     return FastAPI()
 
 
-def create_async_container(providers: Iterable[Provider]):
+def create_async_container(providers: Iterable[Provider]) -> AsyncContainer:
     config = create_config()
     return make_async_container(
         *providers,

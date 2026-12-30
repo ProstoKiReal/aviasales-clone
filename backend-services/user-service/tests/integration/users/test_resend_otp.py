@@ -6,10 +6,10 @@ import pytest_asyncio
 from sqlalchemy import select
 
 from user_service.application.events import EventType
-from user_service.application.utils.otp_utils import OTPUtils
+from user_service.config import config
 from user_service.domain.users.value_objects import UserRole
 from user_service.infrastructure.database.models.user import UserModel
-from user_service.setup.config import config
+from user_service.infrastructure.security import PyotpOtpService
 
 RESEND_OTP_URL = "/api/v1/users/resend-otp"
 
@@ -64,7 +64,7 @@ async def user_with_otp(
     user_without_otp,
     session,
 ) -> UserModel:
-    user_without_otp.otp_secret = OTPUtils(config).generate_otp_secret()
+    user_without_otp.otp_secret = PyotpOtpService(ttl_seconds=config.otp.TTL).generate_secret()
     await session.commit()
     return user_without_otp
 
@@ -102,7 +102,7 @@ async def test_resend_otp_uses_existing_secret(
     assert event == EventType.OTP_REQUESTED
     assert payload["user_id"] == str(user_with_otp.id)
     assert payload["email"] == user_with_otp.email
-    assert OTPUtils(config).verify_otp_code(
+    assert PyotpOtpService(ttl_seconds=config.otp.TTL).verify_code(
         payload["otp_code"],
         old_secret,
     )
@@ -133,7 +133,7 @@ async def test_resend_otp_generates_secret_when_missing(
     assert event == EventType.OTP_REQUESTED
     assert payload["user_id"] == str(user_without_otp.id)
     assert payload["email"] == user_without_otp.email
-    assert OTPUtils(config).verify_otp_code(
+    assert PyotpOtpService(ttl_seconds=config.otp.TTL).verify_code(
         payload["otp_code"],
         user.otp_secret,
     )

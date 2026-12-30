@@ -2,9 +2,9 @@ from fastapi import Request
 
 from user_service.application.usecases.users.dtos import (
     AccessTokenDTO,
-    LogoutCommand,
     CheckCodeCommand,
     LoginUserCommand,
+    LogoutCommand,
     RefreshTokenCommand,
     RegisterUserCommand,
     UpdateUserCommand,

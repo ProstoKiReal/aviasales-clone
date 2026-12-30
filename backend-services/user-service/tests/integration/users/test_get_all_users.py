@@ -92,10 +92,7 @@ async def test_get_all_users_returns_users_for_admin(
     assert response.status_code == 200
     body = response.json()
     assert len(body) == 3
-    actual_users = {
-        (user["id"], user["username"], user["email"], user["role"])
-        for user in body
-    }
+    actual_users = {(user["id"], user["username"], user["email"], user["role"]) for user in body}
     assert actual_users == expected_users
     for user in body:
         assert set(user) == {"id", "username", "email", "role", "email_verified"}

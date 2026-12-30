@@ -1,6 +1,5 @@
 import uuid
 from datetime import UTC, datetime, timedelta
-from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
@@ -17,10 +16,8 @@ from user_service.application.usecases.users.errors import (
 from user_service.domain.users.entities import User
 
 
-def _make_config(ttl_minutes: int = 60):
-    return SimpleNamespace(
-        email=SimpleNamespace(TOKEN_TTL_MINUTES=ttl_minutes),
-    )
+def _make_ttl(ttl_minutes: int = 60) -> int:
+    return ttl_minutes
 
 
 def _make_repository(user: User | None) -> AsyncMock:
@@ -32,16 +29,18 @@ def _make_repository(user: User | None) -> AsyncMock:
 
 async def test_verify_email_success_rotates_token():
     now = datetime.now(UTC)
+    old_token = uuid.uuid4()
     user = User(
         username="testuser",
         email="test@example.com",
         password_hash="hash",
         created_at=now,
         updated_at=now,
+        token=old_token,
     )
     repository = _make_repository(user)
     tx_manager = AsyncMock(spec=TXManager)
-    usecase = VerifyEmailUseCase(tx_manager, repository, _make_config())
+    usecase = VerifyEmailUseCase(tx_manager, repository, _make_ttl())
 
     result = await usecase(user.token)
 
@@ -49,7 +48,7 @@ async def test_verify_email_success_rotates_token():
     repository.update.assert_awaited_once()
     updated = repository.update.await_args.args[1]
     assert updated.email_verified is True
-    assert updated.token != user.token
+    assert updated.token != old_token
     tx_manager.commit.assert_awaited_once()
 
 
@@ -67,7 +66,7 @@ async def test_verify_email_rejects_expired_token():
     usecase = VerifyEmailUseCase(
         AsyncMock(spec=TXManager),
         repository,
-        _make_config(),
+        _make_ttl(),
     )
 
     with pytest.raises(EmailVerificationTokenExpiredError):
@@ -81,7 +80,7 @@ async def test_verify_email_rejects_unknown_token():
     usecase = VerifyEmailUseCase(
         AsyncMock(spec=TXManager),
         repository,
-        _make_config(),
+        _make_ttl(),
     )
 
     with pytest.raises(UserNotFoundError):
@@ -101,7 +100,7 @@ async def test_verify_email_rejects_already_verified_user():
     usecase = VerifyEmailUseCase(
         AsyncMock(spec=TXManager),
         repository,
-        _make_config(),
+        _make_ttl(),
     )
 
     with pytest.raises(UserNotFoundError):
@@ -125,7 +124,7 @@ async def test_verify_email_raises_when_update_returns_none():
     usecase = VerifyEmailUseCase(
         AsyncMock(spec=TXManager),
         repository,
-        _make_config(),
+        _make_ttl(),
     )
 
     with pytest.raises(UserNotFoundError):

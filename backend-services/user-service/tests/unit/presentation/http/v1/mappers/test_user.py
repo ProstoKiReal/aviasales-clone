@@ -1,4 +1,3 @@
-import uuid
 from types import SimpleNamespace
 
 from user_service.application.usecases.users.dtos import AccessTokenDTO
@@ -9,8 +8,8 @@ from user_service.presentation.http.v1.mappers import (
     to_check_code_command,
     to_login_command,
     to_logout_command,
-    to_register_command,
     to_refresh_token_command,
+    to_register_command,
     to_update_user_command,
     to_user_response,
     to_user_responses,

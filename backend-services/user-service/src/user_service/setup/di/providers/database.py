@@ -7,11 +7,11 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
 )
 
+from user_service.config import Config
 from user_service.infrastructure.database.engine import (
     create_engine,
     create_session_factory,
 )
-from user_service.setup.config import Config
 
 
 class DatabaseProvider(Provider):

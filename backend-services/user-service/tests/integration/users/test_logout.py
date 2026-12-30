@@ -52,15 +52,9 @@ async def test_logout_clears_auth_cookies(client):
     assert response.json() == {"message": "Logout success"}
 
     set_cookie_headers = response.headers.get_list("set-cookie")
-    access_headers = [
-        header
-        for header in set_cookie_headers
-        if header.startswith("access_token=")
-    ]
+    access_headers = [header for header in set_cookie_headers if header.startswith("access_token=")]
     refresh_headers = [
-        header
-        for header in set_cookie_headers
-        if header.startswith("refresh_token=")
+        header for header in set_cookie_headers if header.startswith("refresh_token=")
     ]
     assert len(access_headers) == 1
     assert len(refresh_headers) == 1

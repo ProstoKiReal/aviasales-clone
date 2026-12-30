@@ -63,5 +63,3 @@ async def test_verify_token_rejects_invalid_sub(jwt_utils):
 
     with pytest.raises(InvalidTokenPayloadError):
         await usecase(token)
-
-

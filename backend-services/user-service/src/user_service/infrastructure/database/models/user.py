@@ -87,6 +87,7 @@ users_table = Table(
     ),
 )
 
+
 @dataclass
 class UserModel:
     id: uuid.UUID

@@ -1,0 +1,34 @@
+exclude = ["tests", "**/__pycache__"]
+source_roots = ["src"]
+forbid_circular_dependencies = true
+exact = true
+root_module = "ignore"
+
+[[modules]]
+path = "user_service.config"
+depends_on = []
+
+[[modules]]
+path = "user_service.domain"
+depends_on = []
+
+[[modules]]
+path = "user_service.application"
+depends_on = ["user_service.domain"]
+
+[[modules]]
+path = "user_service.infrastructure"
+depends_on = ["user_service.domain", "user_service.application", "user_service.config"]
+
+[[modules]]
+path = "user_service.presentation"
+depends_on = ["user_service.domain", "user_service.application", "user_service.config"]
+
+[[modules]]
+path = "user_service.setup"
+depends_on = [
+    "user_service.domain",
+    "user_service.application",
+    "user_service.infrastructure",
+    "user_service.config",
+]

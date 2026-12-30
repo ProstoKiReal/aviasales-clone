@@ -12,8 +12,8 @@ if not _env_file.exists():
     _env_file = SERVICE_ROOT / ".env.example"
 load_dotenv(_env_file)
 
-from user_service.application.utils.jwt_utils import JWTUtils
-from user_service.setup.config import config
+from user_service.config import config
+from user_service.infrastructure.security import BcryptPasswordHasher, JwtTokenService
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -48,4 +48,9 @@ def jwt_keys(tmp_path_factory: pytest.TempPathFactory) -> None:
 
 @pytest.fixture
 def jwt_utils():
-    return JWTUtils(config)
+    return JwtTokenService(config)
+
+
+@pytest.fixture
+def password_hasher():
+    return BcryptPasswordHasher()

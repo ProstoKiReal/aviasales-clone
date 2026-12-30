@@ -6,7 +6,7 @@ from testcontainers.core.wait_strategies import LogMessageWaitStrategy
 
 
 @pytest.fixture(scope="session")
-def rabbitmq_container() -> Generator[DockerContainer, None, None]:
+def rabbitmq_container() -> Generator[DockerContainer]:
     container = (
         DockerContainer("rabbitmq:4.3-management-alpine")
         .with_exposed_ports(5672)

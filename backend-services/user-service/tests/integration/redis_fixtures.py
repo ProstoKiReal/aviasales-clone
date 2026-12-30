@@ -7,7 +7,7 @@ from testcontainers.community.redis import RedisContainer
 
 
 @pytest.fixture(scope="session")
-def redis_container() -> Generator[RedisContainer, None, None]:
+def redis_container() -> Generator[RedisContainer]:
     with RedisContainer("redis:8-alpine") as container:
         yield container
 

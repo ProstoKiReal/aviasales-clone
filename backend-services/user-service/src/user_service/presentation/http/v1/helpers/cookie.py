@@ -1,6 +1,6 @@
 from fastapi import Request, Response
 
-from user_service.setup.config import Config
+from user_service.config import Config
 
 DAY = 24 * 60 * 60
 ACCESS_TOKEN_COOKIE_MAX_AGE = 5 * 60
@@ -54,7 +54,6 @@ def delete_cookies(response: Response) -> None:
             path="/",
             domain=None,
         )
-
 
 
 def get_access_token(request: Request) -> str | None:

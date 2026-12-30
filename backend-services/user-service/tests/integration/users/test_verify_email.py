@@ -5,8 +5,8 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import select
 
+from user_service.config import config
 from user_service.infrastructure.database.models.user import UserModel
-from user_service.setup.config import config
 
 REGISTER_URL = "/api/v1/users/register"
 VERIFY_EMAIL_URL = "/api/v1/users/verify-email"
