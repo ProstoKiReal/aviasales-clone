@@ -58,18 +58,95 @@ services:
     restart: unless-stopped
     environment:
       - FC_ENABLE=1
+      - FC_TEMPLATES=/etc/krakend/templates
       - USER_SERVICE_URL=${USER_SERVICE_URL}
       - NOTIFICATION_SERVICE_URL=${NOTIFICATION_SERVICE_URL}
       - KRAKEND_JWKS_URL=${KRAKEND_JWKS_URL}
+      - OTEL_COLLECTOR_HOST=${OTEL_COLLECTOR_HOST:-otel-collector}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     command: ["run", "-c", "/etc/krakend/krakend.tmpl"]
     volumes:
-      - ./krakend/krakend.tmpl:/etc/krakend/krakend.tmpl:ro
-      - ./krakend/blacklist_check.lua:/etc/krakend/blacklist_check.lua:ro
+      - ./krakend:/etc/krakend:ro
     ports:
       - "${KRAKEND_BIND_ADDRESS}:${KRAKEND_PORT}:8080"
+    networks:
+      - app_net
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    restart: unless-stopped
+    user: "0:0"
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./observability/otel-collector/config.yaml:/etc/otelcol/config.yaml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - otelcol-data:/var/lib/otelcol
+    ports:
+      - "127.0.0.1:${OTEL_COLLECTOR_GRPC_PORT:-4317}:4317"
+      - "127.0.0.1:${OTEL_COLLECTOR_HTTP_PORT:-4318}:4318"
+    depends_on:
+      - tempo
+      - loki
+    networks:
+      - app_net
+
+  tempo:
+    image: grafana/tempo:2.10.11
+    restart: unless-stopped
+    user: "0:0"
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    volumes:
+      - ./observability/tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - tempo-data:/var/tempo
+    ports:
+      - "127.0.0.1:${TEMPO_PORT:-3200}:3200"
+    networks:
+      - app_net
+
+  loki:
+    image: grafana/loki:3.6.24
+    restart: unless-stopped
+    user: "0:0"
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    volumes:
+      - ./observability/loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - loki-data:/loki
+    ports:
+      - "127.0.0.1:${LOKI_PORT:-3100}:3100"
+    networks:
+      - app_net
+
+  grafana:
+    image: grafana/grafana:12.4.18
+    restart: unless-stopped
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_ANALYTICS_REPORTING_ENABLED=false
+      - GF_ANALYTICS_CHECK_FOR_UPDATES=false
+      - GF_USERS_DEFAULT_THEME=dark
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/overview.json
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
+    depends_on:
+      - loki
+      - tempo
     networks:
       - app_net
 
 volumes:
   rabbitmq-data:
   s3-data:
+  tempo-data:
+  loki-data:
+  grafana-data:
+  otelcol-data:

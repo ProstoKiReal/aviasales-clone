@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"time"
 
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+
 	"github.com/ProstoKiReal/aviasales-clone/backend-services/notification-service/internal/application/ports"
 	"github.com/ProstoKiReal/aviasales-clone/backend-services/notification-service/internal/application/usecases"
 	"github.com/ProstoKiReal/aviasales-clone/backend-services/notification-service/internal/config"
@@ -89,9 +91,14 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 		TelegramBotUsername: cfg.Telegram.BotUsername,
 	})
 
+	httpHandler := otelhttp.NewHandler(
+		httpapi.NewRouter(handlers, logger),
+		"notification-service",
+	)
+
 	server := &http.Server{
 		Addr:              cfg.App.Addr(),
-		Handler:           httpapi.NewRouter(handlers, logger),
+		Handler:           httpHandler,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      15 * time.Second,
@@ -121,7 +128,7 @@ func (a *App) Run(ctx context.Context) error {
 	}
 
 	go func() {
-		a.logger.Info("http server started", "addr", a.server.Addr)
+		a.logger.InfoContext(ctx, "http server started", "addr", a.server.Addr)
 		if err := a.server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errCh <- fmt.Errorf("http server: %w", err)
 		}
@@ -130,15 +137,15 @@ func (a *App) Run(ctx context.Context) error {
 	var runErr error
 	select {
 	case <-ctx.Done():
-		a.logger.Info("shutdown signal received")
+		a.logger.InfoContext(ctx, "shutdown signal received")
 	case runErr = <-errCh:
-		a.logger.Error("fatal component error", "error", runErr)
+		a.logger.ErrorContext(ctx, "fatal component error", "error", runErr)
 	}
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if err := a.server.Shutdown(shutdownCtx); err != nil {
-		a.logger.Warn("http server shutdown failed", "error", err)
+		a.logger.WarnContext(ctx, "http server shutdown failed", "error", err)
 	}
 	return runErr
 }

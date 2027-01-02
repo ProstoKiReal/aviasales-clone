@@ -19,6 +19,14 @@ type Config struct {
 	SMTP          SMTPConfig
 	Telegram      TelegramConfig
 	Notifications NotificationsConfig
+	Telemetry     TelemetryConfig
+}
+
+type TelemetryConfig struct {
+	OTLPEndpoint string
+	ServiceName  string
+	Environment  string
+	SampleRatio  float64
 }
 
 type AppConfig struct {
@@ -132,6 +140,12 @@ func Load() (Config, error) {
 			),
 			TelegramLinkCodeTTL: time.Duration(envInt("TELEGRAM_LINK_CODE_TTL_MINUTES", 15)) * time.Minute,
 		},
+		Telemetry: TelemetryConfig{
+			OTLPEndpoint: env("OTEL_EXPORTER_OTLP_ENDPOINT", ""),
+			ServiceName:  env("OTEL_SERVICE_NAME", "notification-service"),
+			Environment:  env("APP_ENV", env("APP_MODE", "development")),
+			SampleRatio:  1.0,
+		},
 	}
 
 	prefetch, err := envIntErr("RABBITMQ_PREFETCH", 10)
@@ -139,6 +153,11 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 	cfg.RabbitMQ.Prefetch = prefetch
+	sampleRatio, err := envFloatErr("OTEL_TRACES_SAMPLE_RATIO", 1.0)
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.Telemetry.SampleRatio = sampleRatio
 
 	if cfg.SMTP.From == "" {
 		cfg.SMTP.From = cfg.SMTP.Username
@@ -179,6 +198,12 @@ func (c Config) validate() error {
 	if c.Notifications.TelegramLinkCodeTTL <= 0 {
 		return errors.New("TELEGRAM_LINK_CODE_TTL_MINUTES must be positive")
 	}
+	if c.Telemetry.SampleRatio < 0 || c.Telemetry.SampleRatio > 1 {
+		return errors.New("OTEL_TRACES_SAMPLE_RATIO must be between 0 and 1")
+	}
+	if c.Telemetry.ServiceName == "" {
+		return errors.New("OTEL_SERVICE_NAME must not be empty")
+	}
 	return nil
 }
 
@@ -203,6 +228,18 @@ func envIntErr(key string, fallback int) (int, error) {
 		return fallback, nil
 	}
 	v, err := strconv.Atoi(raw)
+	if err != nil {
+		return 0, fmt.Errorf("%s must be a number: %w", key, err)
+	}
+	return v, nil
+}
+
+func envFloatErr(key string, fallback float64) (float64, error) {
+	raw, ok := os.LookupEnv(key)
+	if !ok || raw == "" {
+		return fallback, nil
+	}
+	v, err := strconv.ParseFloat(raw, 64)
 	if err != nil {
 		return 0, fmt.Errorf("%s must be a number: %w", key, err)
 	}

@@ -1,0 +1,87 @@
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+  file_storage:
+    directory: /var/lib/otelcol/file_storage
+    create_directory: true
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+  file_log:
+    include:
+      - /var/lib/docker/containers/*/*-json.log
+    include_file_path: true
+    start_at: beginning
+    storage: file_storage
+    operators:
+      - type: container
+        format: docker
+        add_metadata_from_filepath: false
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 256
+    spike_limit_mib: 64
+
+  transform/service_name:
+    error_mode: ignore
+    log_statements:
+      - context: log
+        statements:
+          - 'set(log.attributes["service.name"], "user-service") where IsString(log.body) and IsMatch(log.body, "\"service\":\"user-service\"")'
+          - 'set(log.attributes["service.name"], "notification-service") where IsString(log.body) and IsMatch(log.body, "\"service\":\"notification-service\"")'
+          - 'set(log.attributes["service.name"], "krakend") where IsString(log.body) and (IsMatch(log.body, "^\\[GIN\\]") or IsMatch(log.body, "\"module\":\"KRAKEND\""))'
+
+  groupbyattrs/service_name:
+    keys:
+      - service.name
+
+  filter/drop_non_service_logs:
+    error_mode: ignore
+    logs:
+      log_record:
+        - 'resource.attributes["service.name"] == nil'
+
+  batch:
+    timeout: 5s
+    send_batch_size: 1024
+
+exporters:
+  otlp_grpc/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
+
+  otlp_http/loki:
+    endpoint: http://loki:3100/otlp
+    tls:
+      insecure: true
+
+service:
+  extensions: [health_check, file_storage]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp_grpc/tempo]
+    logs:
+      receivers: [otlp, file_log]
+      processors:
+        [
+          memory_limiter,
+          transform/service_name,
+          groupbyattrs/service_name,
+          filter/drop_non_service_logs,
+          batch,
+        ]
+      exporters: [otlp_http/loki]
+  telemetry:
+    logs:
+      level: info

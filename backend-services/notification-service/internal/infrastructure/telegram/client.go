@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"net/url"
 	"time"
+
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 const (
@@ -52,11 +54,11 @@ func NewClient(token string, opts ...ClientOption) *Client {
 		token:   token,
 		baseURL: defaultBaseURL,
 		httpClient: &http.Client{
-			Transport: &http.Transport{
+			Transport: otelhttp.NewTransport(&http.Transport{
 				Proxy:                 http.ProxyFromEnvironment,
 				ResponseHeaderTimeout: 40 * time.Second,
 				IdleConnTimeout:       60 * time.Second,
-			},
+			}),
 		},
 	}
 	for _, opt := range opts {

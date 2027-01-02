@@ -1,10 +1,16 @@
 from unittest.mock import MagicMock
 
+from faststream.response import Response
+from opentelemetry import trace
+from opentelemetry.sdk.trace import TracerProvider
+
 from user_service.application.events import EventType
 from user_service.infrastructure.outbox.relay import register_event_relays
 
+trace.set_tracer_provider(TracerProvider())
 
-async def test_register_event_relays_registers_both_handlers():
+
+def _register_handlers():
     handlers = {}
 
     def subscribe(queue):
@@ -25,6 +31,11 @@ async def test_register_event_relays_registers_both_handlers():
         outbox_router=outbox_router,
         rabbit_router=rabbit_router,
     )
+    return handlers, outbox_router, rabbit_router
+
+
+async def test_register_event_relays_registers_both_handlers():
+    handlers, outbox_router, rabbit_router = _register_handlers()
 
     assert outbox_router.subscriber.call_count == 2
     assert rabbit_router.publisher.call_count == 2
@@ -34,4 +45,22 @@ async def test_register_event_relays_registers_both_handlers():
     }
     for event in EventType:
         body = {"event": event.value}
-        assert await handlers[event.value](body) == body
+        response = await handlers[event.value](body, traceparent="", tracestate="")
+        assert isinstance(response, Response)
+        assert response.body == body
+
+
+async def test_register_event_relays_propagates_trace_context():
+    handlers, _, _ = _register_handlers()
+    trace_id = "1" * 32
+    parent_span_id = "2" * 16
+    traceparent = f"00-{trace_id}-{parent_span_id}-01"
+
+    response = await handlers[EventType.USER_REGISTERED.value](
+        {"event": "user.registered"},
+        traceparent=traceparent,
+        tracestate="",
+    )
+
+    assert response.headers["traceparent"].startswith(f"00-{trace_id}-")
+    assert response.headers["traceparent"].split("-")[2] != parent_span_id

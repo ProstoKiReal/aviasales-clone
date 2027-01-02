@@ -28,7 +28,7 @@ func NewLinker(client *Client, logger *slog.Logger, link LinkHandler) *Linker {
 }
 
 func (l *Linker) Run(ctx context.Context) {
-	l.logger.Info("telegram linker started")
+	l.logger.InfoContext(ctx, "telegram linker started")
 
 	var offset int64
 	for {
@@ -40,7 +40,7 @@ func (l *Linker) Run(ctx context.Context) {
 			if ctx.Err() != nil {
 				return
 			}
-			l.logger.Warn("telegram getUpdates failed", "error", err)
+			l.logger.WarnContext(ctx, "telegram getUpdates failed", "error", err)
 			if !sleepContext(ctx, pollErrorDelay) {
 				return
 			}
@@ -76,17 +76,17 @@ func (l *Linker) handleUpdate(ctx context.Context, update Update) {
 			l.reply(ctx, chatID, "Код привязки недействителен или истёк. Сгенерируйте новую ссылку в настройках уведомлений.")
 			return
 		}
-		l.logger.Error("telegram link failed", "chat_id", chatID, "error", err)
+		l.logger.ErrorContext(ctx, "telegram link failed", "chat_id", chatID, "error", err)
 		return
 	}
 
-	l.logger.Info("telegram chat linked", "chat_id", chatID)
+	l.logger.InfoContext(ctx, "telegram chat linked", "chat_id", chatID)
 	l.reply(ctx, chatID, "Telegram привязан к аккаунту. Уведомления будут приходить сюда.")
 }
 
 func (l *Linker) reply(ctx context.Context, chatID int64, text string) {
 	if err := l.client.SendMessage(ctx, chatID, text); err != nil {
-		l.logger.Warn("telegram reply failed", "chat_id", chatID, "error", err)
+		l.logger.WarnContext(ctx, "telegram reply failed", "chat_id", chatID, "error", err)
 	}
 }
 

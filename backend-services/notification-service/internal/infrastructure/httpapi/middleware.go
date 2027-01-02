@@ -37,14 +37,24 @@ func Auth(next http.Handler) http.Handler {
 func RequestLog(logger *slog.Logger, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
+		requestID := strings.TrimSpace(r.Header.Get("X-Request-Id"))
+		if requestID == "" {
+			requestID = uuid.NewString()
+		}
+		w.Header().Set("X-Request-Id", requestID)
 		sw := &statusWriter{ResponseWriter: w}
 		next.ServeHTTP(sw, r)
 		status := sw.status
 		if status == 0 {
 			status = http.StatusOK
 		}
-		logger.Info("http request",
-			"method", r.Method, "path", r.URL.Path, "status", status, "duration", time.Since(start))
+		logger.InfoContext(r.Context(), "http request",
+			"method", r.Method,
+			"path", r.URL.Path,
+			"status", status,
+			"duration_ms", float64(time.Since(start).Microseconds())/1000,
+			"request_id", requestID,
+		)
 	})
 }
 
@@ -52,7 +62,7 @@ func Recovery(logger *slog.Logger, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {
 			if rec := recover(); rec != nil {
-				logger.Error("panic recovered", "panic", rec, "path", r.URL.Path)
+				logger.ErrorContext(r.Context(), "panic recovered", "panic", rec, "path", r.URL.Path)
 				writeError(w, http.StatusInternalServerError, "internal_error", "internal server error")
 			}
 		}()
