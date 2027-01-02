@@ -6,7 +6,7 @@
 
 ### Платформа (`platform/`)
 
-Инфраструктура платформы: API Gateway KrakenD и брокер сообщений RabbitMQ. Redis и PostgreSQL в платформенный compose не входят — их поднимают compose-файлы самих сервисов.
+Инфраструктура платформы: API Gateway KrakenD, брокер сообщений RabbitMQ и общее S3-совместимое объектное хранилище (SeaweedFS) с разбиением по бакетам (`user-profiles` для аватаров, `documents` — задел под паспорта и другие документы). Redis и PostgreSQL в платформенный compose не входят — их поднимают compose-файлы самих сервисов.
 
 #### Технологии
 
@@ -15,6 +15,7 @@
 | Docker Compose | Описание сервисов платформы и подключение к общей сети `app_net` |
 | KrakenD 3.0.8 | API Gateway: маршрутизация, JWT-проверка через JWKS, rate limit, Lua-проверка blacklist |
 | RabbitMQ 4.3 | События между сервисами |
+| SeaweedFS (S3 API) | Общее объектное хранилище: бакеты `user-profiles` и `documents` |
 
 ### Frontend (`frontend/`)
 
@@ -34,7 +35,7 @@
 
 ### User Service (`backend-services/user-service/`)
 
-Аккаунты и профили: регистрация, вход, OTP, refresh/logout, подтверждение почты, изменение данных, роли и админский список пользователей. JWT передаётся в HttpOnly cookies.
+Аккаунты и профили: регистрация, вход, OTP, refresh/logout, подтверждение почты, изменение данных, профиль (юзернейм, био, город с проверкой через Photon/OpenStreetMap и подсказками, аватар в общем S3), роли и админский список пользователей. JWT передаётся в HttpOnly cookies.
 
 #### База данных
 
@@ -50,6 +51,15 @@ erDiagram
         uuid token UK "NOT NULL, токен подтверждения email"
         timestamptz token_issued_at "NOT NULL, время выпуска token"
         varchar otp_secret "NULL, TOTP-секрет"
+        timestamptz created_at "NOT NULL"
+        timestamptz updated_at "NOT NULL"
+    }
+
+    PROFILES {
+        uuid user_id PK "FK users.id, ON DELETE CASCADE"
+        text bio "NOT NULL, по умолчанию пустая строка"
+        varchar location "NULL, до 100 символов"
+        varchar avatar_key "NULL, ключ объекта в S3-бакете user-profiles"
         timestamptz created_at "NOT NULL"
         timestamptz updated_at "NOT NULL"
     }
@@ -70,6 +80,7 @@ erDiagram
         varchar timer_id "NULL, уникален в рамках queue"
     }
 
+    USERS ||--|| PROFILES : "один пользователь — один профиль"
     USERS ||..o{ OUTBOX : "события пользователя, user_id внутри payload, без FK"
 ```
 
@@ -81,6 +92,8 @@ erDiagram
 | SQLAlchemy 2 (async), PostgreSQL, Alembic | Работа с данными и миграции |
 | Redis | Blacklist токенов |
 | RabbitMQ, FastStream Outbox | События регистрации и OTP |
+| aiobotocore, S3 (SeaweedFS) | Хранение аватаров в общем S3-хранилище по бакетам |
+| Photon (Komoot), httpx | Бесплатный геокодер: проверка существования города и подсказки при вводе |
 | JWT RS256, bcrypt, PyOTP | Аутентификация, пароли и одноразовые коды |
 | pytest, testcontainers | Тесты |
 

@@ -44,6 +44,8 @@ export const newPasswordSchema = z
 
 export const profileSchema = z.object({
   username: z.string().trim().min(1, 'Введите имя пользователя').max(30, 'Не более 30 символов'),
+  bio: z.string().trim().max(500, 'Не более 500 символов'),
+  location: z.string().trim().max(100, 'Не более 100 символов'),
 })
 
 export type LoginFormValues = z.infer<typeof loginSchema>

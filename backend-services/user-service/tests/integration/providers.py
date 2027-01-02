@@ -6,6 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from user_service.application.events import EventType
 from user_service.application.ports.cache import TokenBlacklistRepository
 from user_service.application.ports.events import EventPublisher
+from user_service.application.ports.geocoding import Geocoder
+from user_service.application.ports.storage import ObjectStorage
 
 
 class RecordingEventPublisher(EventPublisher):
@@ -69,3 +71,27 @@ class TokenBlacklistTestProvider(Provider):
     @provide
     def get_token_blacklist_repository(self) -> TokenBlacklistRepository:
         return self._repository
+
+
+class StorageTestProvider(Provider):
+    scope = Scope.APP
+
+    def __init__(self, storage: ObjectStorage) -> None:
+        super().__init__()
+        self._storage = storage
+
+    @provide
+    def get_object_storage(self) -> ObjectStorage:
+        return self._storage
+
+
+class GeocoderTestProvider(Provider):
+    scope = Scope.APP
+
+    def __init__(self, geocoder: Geocoder) -> None:
+        super().__init__()
+        self._geocoder = geocoder
+
+    @provide
+    def get_geocoder(self) -> Geocoder:
+        return self._geocoder

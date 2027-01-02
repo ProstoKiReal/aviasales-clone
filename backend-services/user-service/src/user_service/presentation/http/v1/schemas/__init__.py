@@ -1,3 +1,8 @@
+from user_service.presentation.http.v1.schemas.profile import (
+    LocationSuggestionResponse,
+    ProfileResponse,
+    ProfileUpdate,
+)
 from user_service.presentation.http.v1.schemas.user import (
     AccessToken,
     OTPCode,
@@ -13,7 +18,10 @@ from user_service.presentation.http.v1.schemas.user import (
 
 __all__ = [
     "AccessToken",
+    "LocationSuggestionResponse",
     "OTPCode",
+    "ProfileResponse",
+    "ProfileUpdate",
     "TokenBlacklistCheck",
     "UserBase",
     "UserCreate",

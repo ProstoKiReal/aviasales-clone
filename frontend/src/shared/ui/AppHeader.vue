@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 import { useToast } from '@nuxt/ui/composables'
+import { useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+import { profileKeys, useProfileQuery } from '@/entities/user/queries'
 import { useSessionStore } from '@/features/auth/model/session'
 import { getErrorMessage } from '@/shared/api/errors'
 import { getInitials } from '@/shared/utils/format'
@@ -13,9 +15,13 @@ import ThemeToggle from './ThemeToggle.vue'
 const session = useSessionStore()
 const router = useRouter()
 const toast = useToast()
+const queryClient = useQueryClient()
 const loggingOut = ref(false)
 
 const user = computed(() => session.user)
+const profileQuery = useProfileQuery(computed(() => Boolean(user.value)))
+const avatarUrl = computed(() => profileQuery.data.value?.avatar_url ?? undefined)
+const displayName = computed(() => profileQuery.data.value?.username ?? user.value?.username ?? '')
 const menuItems = computed<DropdownMenuItem[][]>(() => {
   if (!user.value) return []
 
@@ -23,8 +29,10 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
     [
       {
         type: 'label',
-        label: user.value.username,
-        avatar: { text: getInitials(user.value.username) },
+        label: displayName.value,
+        avatar: avatarUrl.value
+          ? { src: avatarUrl.value }
+          : { text: getInitials(displayName.value) },
       },
     ],
     [
@@ -64,6 +72,7 @@ async function handleLogout(): Promise<void> {
   loggingOut.value = true
   try {
     await session.logout()
+    queryClient.removeQueries({ queryKey: profileKeys.all })
     await router.push({ name: 'login' })
   } catch (error) {
     toast.add({
@@ -110,15 +119,16 @@ async function handleLogout(): Promise<void> {
           <button
             type="button"
             class="flex items-center gap-2 rounded-xl p-1 pr-2 text-left transition-colors hover:bg-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            :aria-label="`Меню пользователя ${user.username}`"
+            :aria-label="`Меню пользователя ${displayName}`"
           >
             <UAvatar
-              :text="getInitials(user.username)"
+              :src="avatarUrl"
+              :text="getInitials(displayName)"
               size="md"
               class="bg-primary/10 font-bold text-primary"
             />
             <span class="hidden max-w-36 truncate text-sm font-semibold text-highlighted md:block">
-              {{ user.username }}
+              {{ displayName }}
             </span>
             <UIcon name="i-lucide-chevron-down" class="hidden size-4 text-muted md:block" />
           </button>

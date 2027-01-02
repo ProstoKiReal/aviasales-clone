@@ -304,6 +304,43 @@ func TestHandleUserRegistered(t *testing.T) {
 	}
 }
 
+func TestHandleUserRegistered_AlwaysSendsEmailEvenWhenTelegramLinked(t *testing.T) {
+	ctx := context.Background()
+	repos := testutil.NewFakeRepos()
+	userID := uuid.New()
+	settings := notifications.DefaultSettings(userID)
+	settings.LinkTelegram(321)
+	repos.PutSettings(settings)
+
+	email := &testutil.FakeEmailSender{}
+	telegram := &testutil.FakeTelegramSender{}
+	h := &usecases.HandleUserRegistered{
+		Tx:     repos,
+		Send:   newTestSendNotification(email, telegram),
+		Logger: testLogger(),
+	}
+
+	body := []byte(fmt.Sprintf(
+		`{"user_id":%q,"email":"neo@example.com","username":"neo","verification_token":"tok-456"}`,
+		userID,
+	))
+	if err := h.Execute(ctx, ports.EventMessage{ID: "verify-msg", Queue: ports.QueueUserRegistered, Body: body}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(email.Sent) != 1 || email.Sent[0].To != "neo@example.com" ||
+		!strings.Contains(email.Sent[0].Text, "token=tok-456") {
+		t.Fatalf("verification email must be sent even with linked telegram: %+v", email.Sent)
+	}
+	if len(telegram.Sent) != 0 {
+		t.Fatalf("verification must not be sent to telegram: %+v", telegram.Sent)
+	}
+	logs := repos.LogsSnapshot()
+	if len(logs) != 1 || logs[0].Channel != notifications.ChannelEmail ||
+		logs[0].Status != notifications.StatusSent {
+		t.Fatalf("unexpected log entry: %+v", logs)
+	}
+}
+
 func TestHandleUserRegistered_InvalidPayload(t *testing.T) {
 	ctx := context.Background()
 	h := &usecases.HandleUserRegistered{

@@ -19,7 +19,7 @@ async function mockApi(
 ) {
   const role = options.role ?? 'user'
   let authenticated = options.authenticated ?? false
-  const state = { resendVerificationCalls: 0 }
+  const state = { resendVerificationCalls: 0, avatarUploads: 0, profileUpdates: 0 }
 
   const currentUser = {
     id: role === 'admin' ? OTHER_ID : USER_ID,
@@ -27,6 +27,15 @@ async function mockApi(
     email: 'anna@example.com',
     role,
     email_verified: options.emailVerified ?? true,
+  }
+  let currentProfile = {
+    user_id: currentUser.id,
+    username: currentUser.username,
+    bio: '',
+    location: null as string | null,
+    avatar_url: null as string | null,
+    created_at: '2026-01-10T10:00:00Z',
+    updated_at: '2026-01-10T10:00:00Z',
   }
   const users = [
     currentUser,
@@ -102,6 +111,67 @@ async function mockApi(
     }
     if (path === '/user-service/users/me' && method === 'PUT') {
       return authenticated ? json(route, currentUser) : json(route, { detail: 'unauthorized' }, 401)
+    }
+    if (path === '/user-service/users/me/profile' && method === 'GET') {
+      return authenticated
+        ? json(route, currentProfile)
+        : json(route, { detail: 'unauthorized' }, 401)
+    }
+    if (path === '/user-service/users/locations/suggestions' && method === 'GET') {
+      if (!authenticated) return json(route, { detail: 'unauthorized' }, 401)
+      const query = (url.searchParams.get('query') ?? '').trim().toLowerCase()
+      const locations = [
+        {
+          label: 'Москва, Россия',
+          name: 'Москва',
+          region: 'Москва',
+          country: 'Россия',
+          latitude: 55.7558,
+          longitude: 37.6173,
+        },
+        {
+          label: 'Санкт-Петербург, Россия',
+          name: 'Санкт-Петербург',
+          region: 'Санкт-Петербург',
+          country: 'Россия',
+          latitude: 59.9343,
+          longitude: 30.3351,
+        },
+      ]
+      return json(
+        route,
+        locations.filter((location) => location.name.toLowerCase().startsWith(query)),
+      )
+    }
+    if (path === '/user-service/users/me/profile' && method === 'PUT') {
+      if (!authenticated) return json(route, { detail: 'unauthorized' }, 401)
+      const payload = request.postDataJSON() as Partial<typeof currentProfile>
+      state.profileUpdates += 1
+      currentProfile = {
+        ...currentProfile,
+        ...payload,
+        username: payload.username ?? currentProfile.username,
+        bio: payload.bio ?? currentProfile.bio,
+        location: payload.location === '' ? null : (payload.location ?? currentProfile.location),
+        updated_at: '2026-01-10T10:05:00Z',
+      }
+      currentUser.username = currentProfile.username
+      return json(route, currentProfile)
+    }
+    if (path === '/user-service/users/me/avatar' && method === 'POST') {
+      if (!authenticated) return json(route, { detail: 'unauthorized' }, 401)
+      state.avatarUploads += 1
+      currentProfile = {
+        ...currentProfile,
+        avatar_url:
+          'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lwTk5QAAAABJRU5ErkJggg==',
+      }
+      return json(route, currentProfile)
+    }
+    if (path === '/user-service/users/me/avatar' && method === 'DELETE') {
+      if (!authenticated) return json(route, { detail: 'unauthorized' }, 401)
+      currentProfile = { ...currentProfile, avatar_url: null }
+      return json(route, currentProfile)
     }
     if (path === '/user-service/users/' && method === 'GET') {
       if (!authenticated) return json(route, { detail: 'unauthorized' }, 401)
@@ -308,4 +378,58 @@ test('verified email has no verification popup or banner', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByText('Почта не подтверждена', { exact: true })).toHaveCount(0)
   await expect(page.getByText('Почта подтверждена', { exact: true })).toBeVisible()
+})
+
+test('profile page updates bio, location and avatar', async ({ page }) => {
+  const state = await mockApi(page, { authenticated: true })
+  page.on('dialog', (dialog) => void dialog.accept())
+
+  await page.goto('/account/profile')
+  await expect(page.getByRole('heading', { name: 'Профиль', exact: true })).toBeVisible()
+
+  const usernameInput = page.locator('input[autocomplete="username"]')
+  await expect(usernameInput).toHaveValue('Анна')
+  await usernameInput.fill('Анна Мария')
+  const bioInput = page.getByPlaceholder('Расскажите о себе')
+  await bioInput.fill('Люблю путешествовать')
+  const locationInput = page.getByPlaceholder('Например, Москва')
+  await locationInput.fill('Моск')
+  await expect(page.getByRole('option', { name: /Москва, Россия/ })).toBeVisible()
+  await page.getByRole('option', { name: /Москва, Россия/ }).click()
+  await expect(locationInput).toHaveValue('Москва, Россия')
+  await page.waitForTimeout(500)
+  await expect(page.getByRole('option', { name: /Москва, Россия/ })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Сохранить' }).click()
+  await expect(page.getByText('Профиль обновлён', { exact: true }).last()).toBeVisible()
+  await expect(page.getByText('Люблю путешествовать')).toBeVisible()
+  await expect(page.getByText('Москва, Россия')).toBeVisible()
+  expect(state.profileUpdates).toBe(1)
+
+  await bioInput.fill('Черновик био')
+  await page.getByLabel('Выбрать файл аватара').setInputFiles({
+    name: 'avatar.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  })
+  await expect(page.getByRole('button', { name: 'Удалить фото' })).toBeVisible()
+  await expect(bioInput).toHaveValue('Черновик био')
+  expect(state.avatarUploads).toBe(1)
+
+  await page.getByRole('button', { name: 'Удалить фото' }).click()
+  await expect(page.getByRole('button', { name: 'Удалить фото' })).toHaveCount(0)
+})
+
+test('profile page rejects unsupported avatar file on the client', async ({ page }) => {
+  const state = await mockApi(page, { authenticated: true })
+  await page.goto('/account/profile')
+
+  await page.getByLabel('Выбрать файл аватара').setInputFiles({
+    name: 'avatar.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('not image'),
+  })
+
+  await expect(page.getByText('Поддерживаются только изображения JPEG, PNG и WebP.')).toBeVisible()
+  expect(state.avatarUploads).toBe(0)
 })

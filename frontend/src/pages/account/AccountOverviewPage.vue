@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 
 import { useNotificationSettingsQuery } from '@/entities/notification/queries'
+import { useProfileQuery } from '@/entities/user/queries'
 import { useSessionStore } from '@/features/auth/model/session'
 import { getInitials } from '@/shared/utils/format'
 import PageHeading from '@/shared/ui/PageHeading.vue'
@@ -9,6 +10,9 @@ import PageHeading from '@/shared/ui/PageHeading.vue'
 const session = useSessionStore()
 const user = computed(() => session.user)
 const settingsQuery = useNotificationSettingsQuery()
+const profileQuery = useProfileQuery(computed(() => Boolean(user.value)))
+const profile = computed(() => profileQuery.data.value)
+const displayName = computed(() => profile.value?.username ?? user.value?.username ?? '')
 
 const settings = computed(() => settingsQuery.data.value)
 
@@ -26,7 +30,7 @@ const settingsSummary = computed(() => {
   <div v-if="user">
     <PageHeading
       eyebrow="Личный кабинет"
-      :title="`Здравствуйте, ${user.username}!`"
+      :title="`Здравствуйте, ${displayName}!`"
       description="Здесь собраны данные профиля, безопасность входа и настройки уведомлений."
     />
 
@@ -39,7 +43,8 @@ const settingsSummary = computed(() => {
       />
       <div class="relative flex flex-col gap-5 sm:flex-row sm:items-center">
         <UAvatar
-          :text="getInitials(user.username)"
+          :src="profile?.avatar_url ?? undefined"
+          :text="getInitials(displayName)"
           size="3xl"
           class="bg-gradient-to-br from-brand-600 to-sky-400 text-xl font-extrabold text-white"
         />
@@ -48,7 +53,7 @@ const settingsSummary = computed(() => {
             <h2
               class="truncate text-xl font-extrabold tracking-[-0.03em] text-highlighted sm:text-2xl"
             >
-              {{ user.username }}
+              {{ displayName }}
             </h2>
             <UBadge :color="session.isAdmin ? 'primary' : 'neutral'" variant="subtle" size="sm">
               {{ session.isAdmin ? 'Администратор' : 'Путешественник' }}
@@ -63,7 +68,15 @@ const settingsSummary = computed(() => {
             </UBadge>
           </div>
           <p class="mt-1.5 break-all text-sm text-muted">{{ user.email }}</p>
-          <p class="mt-3 flex items-center gap-1.5 text-xs text-muted">
+          <p v-if="profile?.bio" class="mt-2 max-w-xl text-sm leading-6 text-toned">
+            {{ profile.bio }}
+          </p>
+          <p class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+            <template v-if="profile?.location">
+              <UIcon name="i-lucide-map-pin" class="size-3.5 shrink-0" />
+              {{ profile.location }}
+            </template>
+            <span v-if="profile?.location" class="text-muted/50" aria-hidden="true">·</span>
             <UIcon name="i-lucide-fingerprint" class="size-3.5 shrink-0" />
             ID аккаунта: <span class="font-mono text-toned">{{ user.id }}</span>
           </p>

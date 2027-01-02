@@ -45,11 +45,12 @@ func NewSendNotification(
 }
 
 type SendNotificationInput struct {
-	UserID   uuid.UUID
-	Type     notifications.Type
-	Category notifications.Category
-	Email    string
-	Payload  map[string]string
+	UserID     uuid.UUID
+	Type       notifications.Type
+	Category   notifications.Category
+	Email      string
+	Payload    map[string]string
+	ForceEmail bool
 }
 
 func (uc *SendNotification) Execute(ctx context.Context, repos ports.Repos, in SendNotificationInput) error {
@@ -68,6 +69,10 @@ func (uc *SendNotification) Execute(ctx context.Context, repos ports.Repos, in S
 	}
 
 	channel, allowed := settings.ResolveChannel(in.Category)
+	if in.ForceEmail && settings.IsCategoryEnabled(in.Category) {
+		channel = notifications.ChannelEmail
+		allowed = true
+	}
 	if channel == notifications.ChannelTelegram && uc.telegram == nil {
 		channel = notifications.ChannelEmail
 		allowed = in.Category.Locked() || settings.EmailEnabled
