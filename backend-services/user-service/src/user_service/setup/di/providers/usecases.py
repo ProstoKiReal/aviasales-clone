@@ -2,12 +2,30 @@ from dishka import Provider, Scope, provide
 
 from user_service.application.ports.cache import TokenBlacklistRepository
 from user_service.application.ports.database import TXManager
-from user_service.application.ports.database.repositories import UserRepository
+from user_service.application.ports.database.repositories import (
+    ProfileRepository,
+    UserRepository,
+)
 from user_service.application.ports.events import EventPublisher
+from user_service.application.ports.geocoding import Geocoder
 from user_service.application.ports.security import (
     OtpService,
     PasswordHasher,
     TokenService,
+)
+from user_service.application.ports.storage import ObjectStorage
+from user_service.application.usecases.profiles.delete_avatar import (
+    DeleteAvatarUseCase,
+)
+from user_service.application.usecases.profiles.get_profile import GetProfileUseCase
+from user_service.application.usecases.profiles.search_locations import (
+    SearchLocationsUseCase,
+)
+from user_service.application.usecases.profiles.update_profile import (
+    UpdateProfileUseCase,
+)
+from user_service.application.usecases.profiles.upload_avatar import (
+    UploadAvatarUseCase,
 )
 from user_service.application.usecases.users.commands.login import LoginUseCase
 from user_service.application.usecases.users.commands.logout import LogoutUseCase
@@ -203,3 +221,76 @@ class UseCaseProvider(Provider):
         token_service: TokenService,
     ) -> VerifyTokenUseCase:
         return VerifyTokenUseCase(user_repository, token_service)
+
+    @provide
+    def get_get_profile_use_case(
+        self,
+        profile_repository: ProfileRepository,
+        storage: ObjectStorage,
+        config: Config,
+    ) -> GetProfileUseCase:
+        return GetProfileUseCase(
+            profile_repository,
+            storage,
+            config.s3.PROFILES_BUCKET,
+            config.s3.PRESIGNED_URL_TTL_SECONDS,
+        )
+
+    @provide
+    def get_update_profile_use_case(
+        self,
+        tx_manager: TXManager,
+        user_repository: UserRepository,
+        profile_repository: ProfileRepository,
+        storage: ObjectStorage,
+        geocoder: Geocoder,
+        config: Config,
+    ) -> UpdateProfileUseCase:
+        return UpdateProfileUseCase(
+            tx_manager,
+            user_repository,
+            profile_repository,
+            storage,
+            config.s3.PROFILES_BUCKET,
+            config.s3.PRESIGNED_URL_TTL_SECONDS,
+            geocoder,
+        )
+
+    @provide
+    def get_search_locations_use_case(
+        self,
+        geocoder: Geocoder,
+    ) -> SearchLocationsUseCase:
+        return SearchLocationsUseCase(geocoder)
+
+    @provide
+    def get_upload_avatar_use_case(
+        self,
+        tx_manager: TXManager,
+        profile_repository: ProfileRepository,
+        storage: ObjectStorage,
+        config: Config,
+    ) -> UploadAvatarUseCase:
+        return UploadAvatarUseCase(
+            tx_manager,
+            profile_repository,
+            storage,
+            config.s3.PROFILES_BUCKET,
+            config.s3.PRESIGNED_URL_TTL_SECONDS,
+        )
+
+    @provide
+    def get_delete_avatar_use_case(
+        self,
+        tx_manager: TXManager,
+        profile_repository: ProfileRepository,
+        storage: ObjectStorage,
+        config: Config,
+    ) -> DeleteAvatarUseCase:
+        return DeleteAvatarUseCase(
+            tx_manager,
+            profile_repository,
+            storage,
+            config.s3.PROFILES_BUCKET,
+            config.s3.PRESIGNED_URL_TTL_SECONDS,
+        )

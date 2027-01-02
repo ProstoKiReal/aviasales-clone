@@ -6,9 +6,11 @@ from user_service.config.app import APPConfig
 from user_service.config.auth_jwt import AuthJWT
 from user_service.config.database import DatabaseConfig
 from user_service.config.email import EmailConfig
+from user_service.config.geocoding import GeocodingConfig
 from user_service.config.otp import OTPConfig
 from user_service.config.rabbitmq import RabbitMQConfig
 from user_service.config.redis import RedisConfig
+from user_service.config.s3 import S3Config
 
 
 class Config(BaseSettings):
@@ -24,6 +26,8 @@ class Config(BaseSettings):
     rabbitmq: RabbitMQConfig = RabbitMQConfig()
     email: EmailConfig = EmailConfig()
     redis: RedisConfig = RedisConfig()
+    s3: S3Config = S3Config()
+    geocoding: GeocodingConfig = GeocodingConfig()
 
 
 @lru_cache(1)

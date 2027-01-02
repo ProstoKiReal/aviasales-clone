@@ -33,8 +33,8 @@ cp backend-services/notification-service/.env.example backend-services/notificat
 
 Основные параметры:
 
-- `platform/.env` — RabbitMQ, порты KrakenD, адреса `user-service`, `notification-service` и JWKS для шлюза;
-- `backend-services/user-service/.env` — PostgreSQL, RabbitMQ, Redis, JWT, порт приложения и TTL подтверждения email;
+- `platform/.env` — RabbitMQ, порты KrakenD, адреса `user-service`, `notification-service` и JWKS для шлюза, общий S3/SeaweedFS (порт и бакеты `user-profiles`, `documents`);
+- `backend-services/user-service/.env` — PostgreSQL, RabbitMQ, Redis, JWT, S3-хранилище (`S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT`, ключи и бакеты), геокодер (`GEOCODING_BASE_URL` по умолчанию Photon), порт приложения и TTL подтверждения email;
 - `backend-services/notification-service/.env` — PostgreSQL, RabbitMQ, SMTP, Telegram-бот и ссылка подтверждения почты.
 
 Для реальной отправки писем заполни `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` и `SMTP_TLS_MODE`. Для Telegram — `TELEGRAM_BOT_TOKEN` и `TELEGRAM_BOT_USERNAME`. Без этих данных проект запустится, но письма и Telegram-уведомления работать не будут.
@@ -87,6 +87,7 @@ docker compose up --build -d
 - PostgreSQL для user-service (порт 5432 на хосте);
 - PostgreSQL для notification-service (только внутри docker-сети);
 - RabbitMQ;
+- SeaweedFS S3 API (бакеты `user-profiles` и `documents`, порт 8333 на хосте);
 - Redis;
 - KrakenD API Gateway;
 - user-service;
@@ -119,6 +120,11 @@ POST   http://127.0.0.1:8080/api/v1/user-service/users/register
 POST   http://127.0.0.1:8080/api/v1/user-service/users/login
 POST   http://127.0.0.1:8080/api/v1/user-service/users/resend-verification
 GET    http://127.0.0.1:8080/api/v1/user-service/users/me
+GET    http://127.0.0.1:8080/api/v1/user-service/users/me/profile
+GET    http://127.0.0.1:8080/api/v1/user-service/users/locations/suggestions?query=Моск
+PUT    http://127.0.0.1:8080/api/v1/user-service/users/me/profile
+POST   http://127.0.0.1:8080/api/v1/user-service/users/me/avatar
+DELETE http://127.0.0.1:8080/api/v1/user-service/users/me/avatar
 GET    http://127.0.0.1:8080/api/v1/notification-service/notifications/settings
 PATCH  http://127.0.0.1:8080/api/v1/notification-service/notifications/settings
 POST   http://127.0.0.1:8080/api/v1/notification-service/notifications/telegram/link

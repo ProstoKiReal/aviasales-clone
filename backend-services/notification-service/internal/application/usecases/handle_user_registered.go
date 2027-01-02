@@ -61,6 +61,7 @@ func (h *HandleUserRegistered) Execute(ctx context.Context, msg ports.EventMessa
 				"username":           payload.Username,
 				"verification_token": payload.VerificationToken,
 			},
+			ForceEmail: true,
 		})
 	})
 }

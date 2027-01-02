@@ -1,4 +1,5 @@
 from collections.abc import AsyncIterator
+from unittest.mock import AsyncMock
 
 import pytest
 import pytest_asyncio
@@ -7,6 +8,7 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from user_service.application.ports.geocoding import Geocoder
 from user_service.run import make_app
 
 from .async_db_fixtures import (
@@ -21,8 +23,10 @@ from .async_db_fixtures import (
 from .providers import (
     DatabaseTestProvider,
     EventPublisherTestProvider,
+    GeocoderTestProvider,
     InMemoryTokenBlacklistRepository,
     RecordingEventPublisher,
+    StorageTestProvider,
     TokenBlacklistTestProvider,
 )
 from .rabbitmq_fixtures import (
@@ -34,9 +38,17 @@ from .redis_fixtures import (
     redis_container,
     redis_url,
 )
+from .s3_fixtures import (
+    object_storage,
+    s3_buckets,
+    s3_config,
+    s3_container,
+    s3_endpoint,
+)
 
 __all__ = [
     "engine",
+    "object_storage",
     "postgres",
     "rabbitmq_container",
     "rabbitmq_url",
@@ -44,6 +56,10 @@ __all__ = [
     "redis_container",
     "redis_url",
     "run_migrations",
+    "s3_buckets",
+    "s3_config",
+    "s3_container",
+    "s3_endpoint",
     "session",
     "session_factory",
     "template_db_engine",
@@ -54,6 +70,13 @@ __all__ = [
 @pytest.fixture
 def event_publisher() -> RecordingEventPublisher:
     return RecordingEventPublisher()
+
+
+@pytest.fixture
+def geocoder() -> AsyncMock:
+    mock = AsyncMock(spec=Geocoder)
+    mock.search.return_value = []
+    return mock
 
 
 @pytest.fixture
@@ -74,11 +97,15 @@ async def test_providers(
     session_factory: async_sessionmaker[AsyncSession],
     event_publisher: RecordingEventPublisher,
     token_blacklist: InMemoryTokenBlacklistRepository,
+    object_storage,
+    geocoder: AsyncMock,
 ) -> list[Provider]:
     return [
         DatabaseTestProvider(session_factory),
         EventPublisherTestProvider(event_publisher),
         TokenBlacklistTestProvider(token_blacklist),
+        StorageTestProvider(object_storage),
+        GeocoderTestProvider(geocoder),
     ]
 
 

@@ -315,6 +315,252 @@
       "output_encoding": "no-op"
     },
     {
+      "endpoint": "/api/v1/user-service/users/me/profile",
+      "method": "GET",
+      "input_headers": [
+        "Authorization",
+        "Cookie",
+        "X-User-Id"
+      ],
+      "extra_config": {
+        "auth/validator": {
+          "alg": "RS256",
+          "jwk_url": "{{ env "KRAKEND_JWKS_URL" }}",
+          "cache": true,
+          "disable_jwk_security": true,
+          "cookie_key": "access_token",
+          "propagate_claims": [
+            [
+              "sub",
+              "X-User-Id"
+            ]
+          ]
+        },
+        "modifier/lua-endpoint": {
+          "sources": [
+            "/etc/krakend/blacklist_check.lua"
+          ],
+          "pre": "check_blacklist()",
+          "allow_open_libs": true
+        },
+        "qos/ratelimit/router": {
+          "max_rate": 120,
+          "capacity": 120,
+          "client_max_rate": 60,
+          "client_capacity": 60,
+          "every": "1m",
+          "strategy": "ip"
+        }
+      },
+      "backend": [
+        {
+          "url_pattern": "/api/v1/users/me/profile",
+          "host": [
+            "{{ env "USER_SERVICE_URL" }}"
+          ]
+        }
+      ],
+      "output_encoding": "no-op"
+    },
+    {
+      "endpoint": "/api/v1/user-service/users/me/profile",
+      "method": "PUT",
+      "input_headers": [
+        "Authorization",
+        "Cookie",
+        "X-User-Id",
+        "Content-Type"
+      ],
+      "extra_config": {
+        "auth/validator": {
+          "alg": "RS256",
+          "jwk_url": "{{ env "KRAKEND_JWKS_URL" }}",
+          "cache": true,
+          "disable_jwk_security": true,
+          "cookie_key": "access_token",
+          "propagate_claims": [
+            [
+              "sub",
+              "X-User-Id"
+            ]
+          ]
+        },
+        "modifier/lua-endpoint": {
+          "sources": [
+            "/etc/krakend/blacklist_check.lua"
+          ],
+          "pre": "check_blacklist()",
+          "allow_open_libs": true
+        },
+        "qos/ratelimit/router": {
+          "max_rate": 60,
+          "capacity": 60,
+          "client_max_rate": 30,
+          "client_capacity": 30,
+          "every": "1m",
+          "strategy": "ip"
+        }
+      },
+      "backend": [
+        {
+          "url_pattern": "/api/v1/users/me/profile",
+          "host": [
+            "{{ env "USER_SERVICE_URL" }}"
+          ]
+        }
+      ],
+      "output_encoding": "no-op"
+    },
+    {
+      "endpoint": "/api/v1/user-service/users/me/avatar",
+      "method": "POST",
+      "input_headers": [
+        "Authorization",
+        "Cookie",
+        "X-User-Id",
+        "Content-Type"
+      ],
+      "extra_config": {
+        "auth/validator": {
+          "alg": "RS256",
+          "jwk_url": "{{ env "KRAKEND_JWKS_URL" }}",
+          "cache": true,
+          "disable_jwk_security": true,
+          "cookie_key": "access_token",
+          "propagate_claims": [
+            [
+              "sub",
+              "X-User-Id"
+            ]
+          ]
+        },
+        "modifier/lua-endpoint": {
+          "sources": [
+            "/etc/krakend/blacklist_check.lua"
+          ],
+          "pre": "check_blacklist()",
+          "allow_open_libs": true
+        },
+        "qos/ratelimit/router": {
+          "max_rate": 20,
+          "capacity": 20,
+          "client_max_rate": 10,
+          "client_capacity": 10,
+          "every": "1m",
+          "strategy": "ip"
+        }
+      },
+      "backend": [
+        {
+          "url_pattern": "/api/v1/users/me/avatar",
+          "host": [
+            "{{ env "USER_SERVICE_URL" }}"
+          ]
+        }
+      ],
+      "output_encoding": "no-op"
+    },
+    {
+      "endpoint": "/api/v1/user-service/users/me/avatar",
+      "method": "DELETE",
+      "input_headers": [
+        "Authorization",
+        "Cookie",
+        "X-User-Id"
+      ],
+      "extra_config": {
+        "auth/validator": {
+          "alg": "RS256",
+          "jwk_url": "{{ env "KRAKEND_JWKS_URL" }}",
+          "cache": true,
+          "disable_jwk_security": true,
+          "cookie_key": "access_token",
+          "propagate_claims": [
+            [
+              "sub",
+              "X-User-Id"
+            ]
+          ]
+        },
+        "modifier/lua-endpoint": {
+          "sources": [
+            "/etc/krakend/blacklist_check.lua"
+          ],
+          "pre": "check_blacklist()",
+          "allow_open_libs": true
+        },
+        "qos/ratelimit/router": {
+          "max_rate": 20,
+          "capacity": 20,
+          "client_max_rate": 10,
+          "client_capacity": 10,
+          "every": "1m",
+          "strategy": "ip"
+        }
+      },
+      "backend": [
+        {
+          "url_pattern": "/api/v1/users/me/avatar",
+          "host": [
+            "{{ env "USER_SERVICE_URL" }}"
+          ]
+        }
+      ],
+      "output_encoding": "no-op"
+    },
+    {
+      "endpoint": "/api/v1/user-service/users/locations/suggestions",
+      "method": "GET",
+      "input_headers": [
+        "Authorization",
+        "Cookie",
+        "X-User-Id"
+      ],
+      "input_query_strings": [
+        "query",
+        "limit"
+      ],
+      "extra_config": {
+        "auth/validator": {
+          "alg": "RS256",
+          "jwk_url": "{{ env "KRAKEND_JWKS_URL" }}",
+          "cache": true,
+          "disable_jwk_security": true,
+          "cookie_key": "access_token",
+          "propagate_claims": [
+            [
+              "sub",
+              "X-User-Id"
+            ]
+          ]
+        },
+        "modifier/lua-endpoint": {
+          "sources": [
+            "/etc/krakend/blacklist_check.lua"
+          ],
+          "pre": "check_blacklist()",
+          "allow_open_libs": true
+        },
+        "qos/ratelimit/router": {
+          "max_rate": 120,
+          "capacity": 120,
+          "client_max_rate": 60,
+          "client_capacity": 60,
+          "every": "1m",
+          "strategy": "ip"
+        }
+      },
+      "backend": [
+        {
+          "url_pattern": "/api/v1/users/locations/suggestions",
+          "host": [
+            "{{ env "USER_SERVICE_URL" }}"
+          ]
+        }
+      ],
+      "output_encoding": "no-op"
+    },
+    {
       "endpoint": "/api/v1/user-service/users/me",
       "method": "GET",
       "input_headers": [
