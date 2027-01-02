@@ -182,7 +182,7 @@ func (h *Handlers) CreateTelegramLink(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handlers) internalError(w http.ResponseWriter, r *http.Request, action string, err error) {
-	h.deps.Logger.Error("http handler failed", "action", action, "method", r.Method, "path", r.URL.Path, "error", err)
+	h.deps.Logger.ErrorContext(r.Context(), "http handler failed", "action", action, "method", r.Method, "path", r.URL.Path, "error", err)
 	writeError(w, http.StatusInternalServerError, "internal_error", "internal server error")
 }
 

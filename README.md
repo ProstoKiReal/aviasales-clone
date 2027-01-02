@@ -16,6 +16,7 @@
 | KrakenD 3.0.8 | API Gateway: маршрутизация, JWT-проверка через JWKS, rate limit, Lua-проверка blacklist |
 | RabbitMQ 4.3 | События между сервисами |
 | SeaweedFS (S3 API) | Общее объектное хранилище: бакеты `user-profiles` и `documents` |
+| OpenTelemetry Collector, Tempo, Loki, Grafana | Трассировка между сервисами, централизованные логи и поиск по ним |
 
 ### Frontend (`frontend/`)
 
@@ -197,6 +198,10 @@ MCP-инструменты для AI-агентов: поиск и заказ б
 - Frontend (AeroTrip): `http://localhost:3000`
 - KrakenD gateway: `http://localhost:8080`
 - RabbitMQ management UI: `http://localhost:15672`
+- Grafana (дашборды «Обзор», «Логи», «Трейсы»): `http://localhost:3001`, логин/пароль по умолчанию `admin`/`admin` (меняются в `platform/.env`)
+
+Подробнее о трассировке, логах, OTel Collector и разбиении конфигурации KrakenD:
+[`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md).
 
 ## Что заполнить в `.env`
 
@@ -238,6 +243,7 @@ docker compose up -d --force-recreate notification-service
 ## Дополнительно
 
 - [Ручная установка и запуск](docs/MANUAL_SETUP.md)
+- [Наблюдаемость: трейсинг и логи](docs/OBSERVABILITY.md)
 - [Задачи](docs/TASKS.md)
 - [Поток GIT разработки](docs/GIT_FLOW.md)
 - [Frontend](frontend/README.md)

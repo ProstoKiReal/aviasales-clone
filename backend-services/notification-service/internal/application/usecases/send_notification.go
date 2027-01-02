@@ -79,7 +79,7 @@ func (uc *SendNotification) Execute(ctx context.Context, repos ports.Repos, in S
 	}
 	if !allowed {
 		entry.Status = notifications.StatusSkipped
-		uc.logger.Info("notification skipped by user settings",
+		uc.logger.InfoContext(ctx, "notification skipped by user settings",
 			"user_id", in.UserID, "type", in.Type, "category", in.Category)
 		return repos.Logs().Create(ctx, entry)
 	}
@@ -95,11 +95,11 @@ func (uc *SendNotification) Execute(ctx context.Context, repos ports.Repos, in S
 	if sendErr != nil {
 		entry.Status = notifications.StatusFailed
 		entry.Error = sendErr.Error()
-		uc.logger.Warn("notification send failed",
+		uc.logger.WarnContext(ctx, "notification send failed",
 			"user_id", in.UserID, "type", in.Type, "channel", channel, "error", sendErr)
 	} else {
 		entry.Status = notifications.StatusSent
-		uc.logger.Info("notification sent",
+		uc.logger.InfoContext(ctx, "notification sent",
 			"user_id", in.UserID, "type", in.Type, "channel", channel)
 	}
 

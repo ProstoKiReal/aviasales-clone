@@ -44,7 +44,7 @@ func (h *HandleUserRegistered) Execute(ctx context.Context, msg ports.EventMessa
 			return err
 		}
 		if !claimed {
-			h.Logger.Info("duplicate message skipped", "queue", msg.Queue, "message_id", msg.ID)
+			h.Logger.InfoContext(ctx, "duplicate message skipped", "queue", msg.Queue, "message_id", msg.ID)
 			return nil
 		}
 

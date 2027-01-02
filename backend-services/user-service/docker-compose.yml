@@ -42,9 +42,17 @@ services:
       - GEOCODING_BASE_URL=${GEOCODING_BASE_URL:-https://photon.komoot.io}
       - GEOCODING_TIMEOUT_SECONDS=${GEOCODING_TIMEOUT_SECONDS:-5}
       - GEOCODING_USER_AGENT=${GEOCODING_USER_AGENT:-aviasales-clone/0.1}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
+      - OTEL_TRACES_SAMPLE_RATIO=${OTEL_TRACES_SAMPLE_RATIO:-1.0}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
     secrets:
       - jwt-private.pem
       - jwt-public.pem
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     command: sh -c "alembic upgrade head && exec uvicorn user_service.run:make_app --factory --host ${APP_HOST} --port ${APP_PORT} --reload"
     volumes:
       - ../../backend-services/user-service/src/user_service:/app/src/user_service

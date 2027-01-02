@@ -1,0 +1,71 @@
+  "version": 4,
+  "name": "aviasales-gateway",
+  "port": 8080,
+  "timeout": "10s",
+  "cache_ttl": "0s",
+  "extra_config": {
+    "router": {
+      "auto_options": true
+    },
+    "telemetry/logging": {
+      "level": "INFO",
+      "prefix": "[KRAKEND]",
+      "syslog": false,
+      "stdout": true,
+      "format": "logstash"
+    },
+    "telemetry/opentelemetry": {
+      "service_name": "krakend",
+      "service_version": "0.1.0",
+      "deploy_env": "development",
+      "trace_sample_rate": 1,
+      "exporters": {
+        "otlp": [
+          {
+            "name": "otel-collector",
+            "host": "{{ env "OTEL_COLLECTOR_HOST" }}",
+            "port": 4317,
+            "use_http": false,
+            "disable_metrics": true
+          }
+        ]
+      },
+      "layers": {
+        "global": {
+          "disable_metrics": true,
+          "disable_traces": false,
+          "disable_propagation": true,
+          "report_headers": false,
+          "skip_headers": [
+            "Authorization",
+            "Cookie",
+            "Set-Cookie",
+            "X-User-Id"
+          ]
+        },
+        "proxy": {
+          "disable_metrics": true,
+          "disable_traces": false,
+          "report_headers": false
+        },
+        "backend": {
+          "metrics": {
+            "disable_stage": true
+          },
+          "traces": {
+            "disable_stage": false,
+            "round_trip": true,
+            "read_payload": false,
+            "detailed_connection": false,
+            "report_headers": false,
+            "skip_headers": [
+              "Authorization",
+              "Cookie",
+              "Set-Cookie",
+              "X-User-Id"
+            ]
+          }
+        }
+      }
+    }
+  }

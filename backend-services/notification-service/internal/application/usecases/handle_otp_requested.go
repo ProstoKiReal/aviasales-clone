@@ -43,7 +43,7 @@ func (h *HandleOTPRequested) Execute(ctx context.Context, msg ports.EventMessage
 			return err
 		}
 		if !claimed {
-			h.Logger.Info("duplicate message skipped", "queue", msg.Queue, "message_id", msg.ID)
+			h.Logger.InfoContext(ctx, "duplicate message skipped", "queue", msg.Queue, "message_id", msg.ID)
 			return nil
 		}
 

@@ -31,6 +31,15 @@ services:
       - TELEGRAM_BOT_USERNAME=${TELEGRAM_BOT_USERNAME}
       - TELEGRAM_LINK_CODE_TTL_MINUTES=${TELEGRAM_LINK_CODE_TTL_MINUTES}
       - EMAIL_VERIFICATION_LINK_TEMPLATE=${EMAIL_VERIFICATION_LINK_TEMPLATE}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
+      - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME:-notification-service}
+      - OTEL_TRACES_SAMPLE_RATIO=${OTEL_TRACES_SAMPLE_RATIO:-1.0}
+      - APP_ENV=${APP_ENV:-development}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     depends_on:
       notification-postgres:
         condition: service_healthy

@@ -4,6 +4,7 @@ from user_service.config.config import Config, config, create_config
 from user_service.config.database import DatabaseConfig
 from user_service.config.email import EmailConfig
 from user_service.config.geocoding import GeocodingConfig
+from user_service.config.observability import ObservabilityConfig
 from user_service.config.otp import OTPConfig
 from user_service.config.rabbitmq import RabbitMQConfig
 from user_service.config.redis import RedisConfig
@@ -17,6 +18,7 @@ __all__ = [
     "EmailConfig",
     "GeocodingConfig",
     "OTPConfig",
+    "ObservabilityConfig",
     "RabbitMQConfig",
     "RedisConfig",
     "S3Config",
